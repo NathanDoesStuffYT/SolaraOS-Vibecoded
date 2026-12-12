@@ -1,0 +1,3407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolaraOS — Web Desktop Environment</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS, WALLPAPERS & THEME VARIABLES
+       ========================================================================== */
+    :root {
+      --bg-base: #09080f;
+      --glass-bg: rgba(18, 16, 29, 0.72);
+      --glass-elevated: rgba(28, 25, 45, 0.86);
+      --glass-border: rgba(255, 224, 163, 0.14);
+      --glass-highlight: rgba(255, 255, 255, 0.08);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --accent-soft: rgba(245, 158, 11, 0.18);
+      --accent-glow: rgba(245, 158, 11, 0.36);
+      --danger: #ef4444;
+      --success: #10b981;
+      --info: #38bdf8;
+      --shadow-win: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      --shadow-dock: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --radius-win: 14px;
+      --radius-card: 12px;
+      --radius-btn: 8px;
+      --topbar-h: 34px;
+    }
+
+    body.light-theme {
+      --bg-base: #f4efe6;
+      --glass-bg: rgba(255, 252, 245, 0.74);
+      --glass-elevated: rgba(255, 253, 249, 0.92);
+      --glass-border: rgba(120, 72, 16, 0.16);
+      --glass-highlight: rgba(255, 255, 255, 0.65);
+      --text-primary: #1c1917;
+      --text-secondary: #44403c;
+      --text-muted: #78716c;
+      --shadow-win: 0 22px 50px rgba(28, 25, 23, 0.18), 0 0 0 1px rgba(120, 72, 16, 0.12);
+      --shadow-dock: 0 12px 30px rgba(28, 25, 23, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    body.accent-cyan { --accent: #38bdf8; --accent-hover: #7dd3fc; --accent-soft: rgba(56, 189, 248, 0.18); --accent-glow: rgba(56, 189, 248, 0.35); }
+    body.accent-emerald { --accent: #10b981; --accent-hover: #34d399; --accent-soft: rgba(16, 185, 129, 0.18); --accent-glow: rgba(16, 185, 129, 0.35); }
+    body.accent-rose { --accent: #f43f5e; --accent-hover: #fb7185; --accent-soft: rgba(244, 63, 94, 0.18); --accent-glow: rgba(244, 63, 94, 0.35); }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    input, textarea, select, [contenteditable="true"] {
+      user-select: text;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ==========================================================================
+       2. DESKTOP CANVAS & SOLAR WALLPAPERS
+       ========================================================================== */
+    #desktop {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      transition: background 0.45s ease;
+    }
+
+    #desktop.wp-dawn {
+      background:
+        radial-gradient(circle at 76% 20%, rgba(245, 158, 11, 0.34), transparent 44%),
+        radial-gradient(circle at 22% 78%, rgba(234, 88, 12, 0.24), transparent 48%),
+        radial-gradient(circle at 52% 45%, rgba(99, 102, 241, 0.15), transparent 55%),
+        linear-gradient(135deg, #090812 0%, #161124 50%, #0b0a14 100%);
+    }
+
+    #desktop.wp-eclipse {
+      background:
+        radial-gradient(circle at 50% 28%, rgba(251, 191, 36, 0.24), transparent 36%),
+        radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.22), transparent 45%),
+        linear-gradient(160deg, #06060b 0%, #120d1f 55%, #070912 100%);
+    }
+
+    #desktop.wp-amber {
+      background:
+        radial-gradient(circle at 68% 30%, rgba(245, 158, 11, 0.38), transparent 45%),
+        radial-gradient(circle at 25% 65%, rgba(217, 119, 6, 0.28), transparent 50%),
+        linear-gradient(135deg, #120b05 0%, #241508 55%, #0e0a07 100%);
+    }
+
+    #desktop.wp-nebula {
+      background:
+        radial-gradient(circle at 28% 30%, rgba(56, 189, 248, 0.25), transparent 45%),
+        radial-gradient(circle at 75% 68%, rgba(245, 158, 11, 0.24), transparent 45%),
+        linear-gradient(135deg, #070b16 0%, #11182c 55%, #080b12 100%);
+    }
+
+    #desktop.wp-minimal {
+      background: linear-gradient(145deg, #0f1018 0%, #181a26 100%);
+    }
+
+    body.light-theme #desktop.wp-dawn,
+    body.light-theme #desktop.wp-eclipse,
+    body.light-theme #desktop.wp-amber,
+    body.light-theme #desktop.wp-nebula,
+    body.light-theme #desktop.wp-minimal {
+      background:
+        radial-gradient(circle at 76% 20%, rgba(245, 158, 11, 0.28), transparent 46%),
+        radial-gradient(circle at 22% 78%, rgba(251, 146, 60, 0.22), transparent 50%),
+        linear-gradient(135deg, #faf5eb 0%, #f1e7d5 55%, #e8dcc8 100%);
+    }
+
+    /* ==========================================================================
+       3. TOP MENU BAR & NOW LISTENING AUDIO WIDGET
+       ========================================================================== */
+    #topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--topbar-h);
+      z-index: 9000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      border-bottom: 1px solid var(--glass-border);
+      font-size: 12.5px;
+    }
+
+    .tb-left, .tb-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .tb-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .tb-item:hover, .tb-item.active {
+      background: var(--glass-highlight);
+    }
+
+    .tb-brand {
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.2px;
+    }
+
+    .solara-sun {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 65%, #c2410c 100%);
+      box-shadow: 0 0 10px var(--accent-glow);
+      flex-shrink: 0;
+    }
+
+    .tb-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tb-pill:hover {
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+
+    .eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 11px;
+    }
+
+    .eq-bars span {
+      width: 2px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--accent);
+      transition: height 0.2s ease;
+    }
+
+    .eq-bars.playing span:nth-child(1) { animation: eqBounce 0.65s infinite ease-in-out; }
+    .eq-bars.playing span:nth-child(2) { animation: eqBounce 0.5s infinite ease-in-out 0.1s; }
+    .eq-bars.playing span:nth-child(3) { animation: eqBounce 0.72s infinite ease-in-out 0.2s; }
+
+    @keyframes eqBounce {
+      0%, 100% { height: 3px; }
+      50% { height: 11px; }
+    }
+
+    .dropdown-panel {
+      position: fixed;
+      top: calc(var(--topbar-h) + 4px);
+      min-width: 215px;
+      background: var(--glass-elevated);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-win);
+      padding: 6px;
+      z-index: 9500;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dropdown-panel.open {
+      display: flex;
+    }
+
+    .dd-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-size: 12.5px;
+      transition: background 0.14s ease;
+    }
+
+    .dd-item:hover {
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+    }
+
+    .dd-sep {
+      height: 1px;
+      background: var(--glass-border);
+      margin: 4px 6px;
+    }
+
+    /* ==========================================================================
+       4. DESKTOP ICONS & RIGHT-SIDE LIVE WIDGETS
+       ========================================================================== */
+    #desktop-icons {
+      position: absolute;
+      top: calc(var(--topbar-h) + 16px);
+      left: 16px;
+      bottom: 84px;
+      right: 286px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+      grid-auto-rows: 96px;
+      gap: 10px;
+      align-content: start;
+      z-index: 10;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    .desktop-icon {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      padding: 8px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .desktop-icon:hover {
+      background: rgba(255, 255, 255, 0.07);
+      transform: translateY(-1px);
+    }
+
+    .desktop-icon.selected {
+      background: var(--accent-soft);
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .desktop-icon-label {
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.25;
+      color: var(--text-primary);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+      word-break: break-word;
+      max-width: 100%;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    body.light-theme .desktop-icon-label {
+      text-shadow: 0 1px 4px rgba(255, 255, 255, 0.9);
+    }
+
+    #desktop-widgets {
+      position: fixed;
+      top: calc(var(--topbar-h) + 16px);
+      right: 16px;
+      width: 256px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 12;
+    }
+
+    .w-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(145%);
+      -webkit-backdrop-filter: blur(20px) saturate(145%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-card);
+      padding: 12px 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .w-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .w-clock-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .analog-dial {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1.5px solid var(--glass-border);
+      flex-shrink: 0;
+    }
+
+    .dial-hand {
+      position: absolute;
+      bottom: 50%;
+      left: 50%;
+      transform-origin: bottom center;
+      border-radius: 4px;
+      transform: translateX(-50%) rotate(0deg);
+    }
+
+    .dial-h { width: 2.5px; height: 14px; background: var(--text-primary); }
+    .dial-m { width: 2px; height: 20px; background: var(--accent); }
+    .dial-s { width: 1px; height: 22px; background: var(--danger); }
+
+    .dial-pin {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .w-time-big {
+      font-size: 18px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      letter-spacing: 0.3px;
+    }
+
+    .w-date-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .w-note-box {
+      width: 100%;
+      min-height: 64px;
+      resize: vertical;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      outline: none;
+    }
+
+    .w-note-box:focus {
+      border-color: var(--accent);
+    }
+
+    /* ==========================================================================
+       5. FLOATING DOCK & LAUNCHPAD OVERLAY
+       ========================================================================== */
+    #dock-wrap {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8500;
+      max-width: calc(100vw - 24px);
+    }
+
+    #dock {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 18px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-dock);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    #dock::-webkit-scrollbar { display: none; }
+
+    .dock-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2), background 0.15s ease;
+    }
+
+    .dock-item:hover {
+      transform: translateY(-6px) scale(1.08);
+      background: var(--glass-highlight);
+    }
+
+    .dock-dot {
+      position: absolute;
+      bottom: 2px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 28px;
+      background: var(--glass-border);
+      margin: 0 3px;
+      flex-shrink: 0;
+    }
+
+    #launchpad {
+      position: fixed;
+      inset: var(--topbar-h) 0 0 0;
+      background: rgba(10, 9, 18, 0.82);
+      backdrop-filter: blur(28px) saturate(150%);
+      -webkit-backdrop-filter: blur(28px) saturate(150%);
+      z-index: 8800;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 24px 90px;
+      overflow-y: auto;
+    }
+
+    body.light-theme #launchpad {
+      background: rgba(248, 243, 234, 0.88);
+    }
+
+    #launchpad.open {
+      display: flex;
+    }
+
+    .lp-top {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .lp-search {
+      width: 100%;
+      max-width: 360px;
+      padding: 9px 14px;
+      border-radius: 99px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-elevated);
+      color: var(--text-primary);
+      font-size: 13px;
+      outline: none;
+      text-align: center;
+    }
+
+    .lp-search:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .lp-cats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .lp-grid {
+      width: 100%;
+      max-width: 860px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 16px;
+    }
+
+    .lp-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 10px;
+      border-radius: 14px;
+      cursor: pointer;
+      text-align: center;
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+    }
+
+    .lp-card:hover {
+      background: var(--glass-highlight);
+      border-color: var(--glass-border);
+      transform: translateY(-3px);
+    }
+
+    /* ==========================================================================
+       6. WINDOWS, RESIZERS & DIRECT DOM APP MOUNTS (ZERO IFRAMES)
+       ========================================================================== */
+    .window {
+      position: fixed;
+      min-width: 280px;
+      min-height: 200px;
+      background: var(--glass-elevated);
+      backdrop-filter: blur(24px) saturate(155%);
+      -webkit-backdrop-filter: blur(24px) saturate(155%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-win);
+      box-shadow: var(--shadow-win);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: box-shadow 0.15s ease;
+    }
+
+    .window.focused {
+      border-color: rgba(245, 158, 11, 0.36);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(245, 158, 11, 0.25);
+    }
+
+    .window.minimized {
+      display: none !important;
+    }
+
+    .window.maximized {
+      top: var(--topbar-h) !important;
+      left: 0 !important;
+      width: 100vw !important;
+      height: calc(100vh - var(--topbar-h) - 68px) !important;
+      border-radius: 0;
+    }
+
+    .window-header {
+      height: 36px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--glass-border);
+      cursor: grab;
+      flex-shrink: 0;
+    }
+
+    .window-header:active {
+      cursor: grabbing;
+    }
+
+    .win-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .win-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .win-dot:hover {
+      transform: scale(1.12);
+      filter: brightness(1.12);
+    }
+
+    .win-close { background: #ff5f56; }
+    .win-min { background: #ffbd2e; }
+    .win-max { background: #27c93f; }
+
+    .window-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .window-body {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      min-height: 0;
+    }
+
+    .solara-app-mount {
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+    }
+
+    .resizer { position: absolute; z-index: 20; }
+    .resizer-r { top: 6px; right: 0; width: 6px; height: calc(100% - 12px); cursor: ew-resize; }
+    .resizer-l { top: 6px; left: 0; width: 6px; height: calc(100% - 12px); cursor: ew-resize; }
+    .resizer-b { bottom: 0; left: 6px; width: calc(100% - 12px); height: 6px; cursor: ns-resize; }
+    .resizer-t { top: 0; left: 6px; width: calc(100% - 12px); height: 6px; cursor: ns-resize; }
+    .resizer-br { bottom: 0; right: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+    .resizer-bl { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+    .resizer-tr { top: 0; right: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+    .resizer-tl { top: 0; left: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+
+    /* ==========================================================================
+       7. SHARED UI CONTROLS, CONTEXT MENUS, MODALS, TOASTS & LOCK SCREEN
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-btn);
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #111;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    .input-ctl, .select-ctl {
+      padding: 6px 10px;
+      border-radius: var(--radius-btn);
+      border: 1px solid var(--glass-border);
+      background: rgba(0, 0, 0, 0.25);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      outline: none;
+    }
+
+    body.light-theme .input-ctl,
+    body.light-theme .select-ctl {
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .input-ctl:focus, .select-ctl:focus {
+      border-color: var(--accent);
+    }
+
+    #context-menu {
+      position: fixed;
+      min-width: 185px;
+      background: var(--glass-elevated);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      box-shadow: var(--shadow-win);
+      padding: 5px;
+      z-index: 9800;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    #context-menu.open { display: flex; }
+
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(6px);
+      z-index: 9900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--glass-elevated);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-win);
+      box-shadow: var(--shadow-win);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #toast-container {
+      position: fixed;
+      bottom: 74px;
+      right: 18px;
+      z-index: 9950;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: var(--glass-elevated);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-win);
+      color: var(--text-primary);
+      font-size: 12px;
+      animation: toastIn 0.2s ease;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9990;
+      background: radial-gradient(circle at 50% 30%, rgba(245, 158, 11, 0.2), rgba(7, 7, 14, 0.96) 70%);
+      backdrop-filter: blur(24px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: #f8fafc;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #lock-screen.open { display: flex; }
+
+    /* ==========================================================================
+       8. RESPONSIVE ADAPTATIONS
+       ========================================================================== */
+    @media (max-width: 820px) {
+      #desktop-widgets { display: none; }
+      #desktop-icons { right: 12px; }
+      .tb-menu-word { display: none; }
+    }
+  </style>
+</head>
+<body class="accent-solar">
+  <div id="desktop" class="wp-dawn" oncontextmenu="openDesktopContext(event)">
+    <!-- Top Menu Bar -->
+    <header id="topbar">
+      <div class="tb-left">
+        <div class="tb-item tb-brand" onclick="toggleDropdown('dd-solara', event)">
+          <span class="solara-sun"></span>
+          <span>SolaraOS</span>
+        </div>
+        <div class="tb-item" id="tb-active-title" onclick="toggleDropdown('dd-app', event)">Finder</div>
+        <div class="tb-item tb-menu-word" onclick="toggleDropdown('dd-file', event)">File</div>
+        <div class="tb-item tb-menu-word" onclick="toggleDropdown('dd-games', event)">Arcade</div>
+        <div class="tb-item tb-menu-word" onclick="launchApp('apploader')">App Loader</div>
+      </div>
+
+      <div class="tb-right">
+        <div class="tb-pill" id="now-listening-pill" onclick="toggleNowPlayingAudio(event)" title="Toggle Ambient Synth">
+          <span class="eq-bars" id="now-eq"><span></span><span></span><span></span></span>
+          <span id="now-track-label">Solar Drift • Ambient</span>
+        </div>
+        <div class="tb-pill" id="vfs-status-pill" onclick="launchApp('finder')" title="Virtual File System">
+          <span style="color:var(--success);">●</span>
+          <span id="vfs-count-label">VFS Ready</span>
+        </div>
+        <div class="tb-pill" id="tb-clock" onclick="toggleDropdown('dd-control', event)" title="Date & Time">12:00 PM</div>
+        <div class="tb-item" onclick="toggleDropdown('dd-control', event)" title="Control Center">⚙</div>
+      </div>
+    </header>
+
+    <!-- Dropdown Menus -->
+    <div id="dd-solara" class="dropdown-panel" style="left:12px;" onclick="event.stopPropagation()">
+      <div class="dd-item" onclick="showAboutSolara()">About SolaraOS</div>
+      <div class="dd-item" onclick="launchApp('settings')">System Settings...</div>
+      <div class="dd-item" onclick="toggleLaunchpad(true)">Open Launchpad</div>
+      <div class="dd-sep"></div>
+      <div class="dd-item" onclick="lockDesktop()">Lock Screen</div>
+      <div class="dd-item" onclick="resetVFSDefaults()">Reset VFS Defaults</div>
+    </div>
+
+    <div id="dd-app" class="dropdown-panel" style="left:104px;" onclick="event.stopPropagation()">
+      <div class="dd-item" onclick="launchApp('finder')">Solara Finder</div>
+      <div class="dd-item" onclick="launchApp('studio')">Code Studio</div>
+      <div class="dd-item" onclick="launchApp('terminal')">Terminal</div>
+      <div class="dd-item" onclick="launchApp('notes')">Solar Notes</div>
+      <div class="dd-item" onclick="launchApp('music')">Solara Music</div>
+      <div class="dd-item" onclick="launchApp('paint')">Solara Paint</div>
+      <div class="dd-item" onclick="launchApp('calc')">Solara Calc</div>
+      <div class="dd-item" onclick="launchApp('monitor')">System Monitor</div>
+    </div>
+
+    <div id="dd-file" class="dropdown-panel" style="left:156px;" onclick="event.stopPropagation()">
+      <div class="dd-item" onclick="promptNewFolder('/root/Desktop')">New Folder on Desktop</div>
+      <div class="dd-item" onclick="promptNewFile('/root/Desktop')">New File on Desktop</div>
+      <div class="dd-item" onclick="openInstallWebAppModal()">Install Custom App / Game...</div>
+      <div class="dd-sep"></div>
+      <div class="dd-item" onclick="document.getElementById('import-folder-input').click()">Import Local Folder...</div>
+      <div class="dd-item" onclick="exportVFSBundle()">Export VFS Bundle (.json)</div>
+      <div class="dd-item" onclick="document.getElementById('import-json-input').click()">Import VFS Bundle (.json)</div>
+    </div>
+
+    <div id="dd-games" class="dropdown-panel" style="left:204px;" onclick="event.stopPropagation()">
+      <div class="dd-item" onclick="launchApp('game2048')">2048</div>
+      <div class="dd-item" onclick="launchApp('tetris')">Tetris</div>
+      <div class="dd-item" onclick="launchApp('snake')">Snake</div>
+      <div class="dd-item" onclick="launchApp('minesweeper')">Minesweeper</div>
+      <div class="dd-item" onclick="launchApp('breakout')">Breakout</div>
+      <div class="dd-item" onclick="launchApp('pong')">Pong</div>
+      <div class="dd-sep"></div>
+      <div class="dd-item" onclick="launchApp('finder', {path:'/root/Games', forceNew:true})">Browse /root/Games Folder</div>
+    </div>
+
+    <div id="dd-control" class="dropdown-panel" style="right:12px;width:274px;padding:14px;" onclick="event.stopPropagation()">
+      <div style="font-weight:700;margin-bottom:8px;font-size:12.5px;">Solara Control Center</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button class="btn" style="flex:1;justify-content:center;" onclick="toggleThemeMode()">Dark / Light</button>
+        <button class="btn" style="flex:1;justify-content:center;" onclick="toggleLaunchpad(true)">Launchpad</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;">
+        <span style="font-size:12px;color:var(--text-secondary);">Accent:</span>
+        <div style="display:flex;gap:8px;">
+          <span onclick="setAccent('solar')" style="width:20px;height:20px;border-radius:50%;background:#f59e0b;cursor:pointer;border:2px solid #fff;"></span>
+          <span onclick="setAccent('cyan')" style="width:20px;height:20px;border-radius:50%;background:#38bdf8;cursor:pointer;"></span>
+          <span onclick="setAccent('emerald')" style="width:20px;height:20px;border-radius:50%;background:#10b981;cursor:pointer;"></span>
+          <span onclick="setAccent('rose')" style="width:20px;height:20px;border-radius:50%;background:#f43f5e;cursor:pointer;"></span>
+        </div>
+      </div>
+      <div class="dd-sep" style="margin:10px 0;"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <button class="btn" onclick="toggleClockFormat()">12h / 24h</button>
+        <button class="btn" onclick="forceSyncClock()">Sync Clock</button>
+      </div>
+    </div>
+
+    <!-- Full-Screen Launchpad Overlay -->
+    <section id="launchpad" onclick="if(event.target.id==='launchpad') toggleLaunchpad(false)">
+      <div class="lp-top">
+        <input type="text" class="lp-search" id="lp-search-input" placeholder="Search apps & games..." oninput="renderLaunchpad()" />
+        <div class="lp-cats" id="lp-cats">
+          <button class="btn btn-primary" data-cat="all" onclick="setLaunchpadCat('all', this)">All</button>
+          <button class="btn" data-cat="system" onclick="setLaunchpadCat('system', this)">System</button>
+          <button class="btn" data-cat="productivity" onclick="setLaunchpadCat('productivity', this)">Productivity</button>
+          <button class="btn" data-cat="games" onclick="setLaunchpadCat('games', this)">Arcade Games</button>
+          <button class="btn" data-cat="custom" onclick="setLaunchpadCat('custom', this)">Custom .app</button>
+        </div>
+      </div>
+      <div class="lp-grid" id="lp-grid"></div>
+    </section>
+
+    <!-- Desktop Icons Grid -->
+    <main id="desktop-icons"></main>
+
+    <!-- Live Right-Side Widgets -->
+    <aside id="desktop-widgets">
+      <div class="w-card">
+        <div class="w-title">
+          <span>Solar Chronometer</span>
+          <span style="display:flex;gap:5px;align-items:center;">
+            <button class="btn" style="padding:1px 6px;font-size:10px;" onclick="toggleClockFormat()" title="Toggle 12h/24h">12/24</button>
+            <button class="btn" style="padding:1px 6px;font-size:10px;" onclick="forceSyncClock()" title="Force Sync System Clock">↻</button>
+          </span>
+        </div>
+        <div class="w-clock-row">
+          <div class="analog-dial">
+            <div class="dial-hand dial-h" id="w-hand-h"></div>
+            <div class="dial-hand dial-m" id="w-hand-m"></div>
+            <div class="dial-hand dial-s" id="w-hand-s"></div>
+            <div class="dial-pin"></div>
+          </div>
+          <div>
+            <div class="w-time-big" id="w-dig-time">12:00:00</div>
+            <div class="w-date-sub" id="w-dig-date">Friday, Dec 11, 2026</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-card">
+        <div class="w-title"><span>VFS & Arcade Quick Launch</span><span style="color:var(--success);">● READY</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+          <button class="btn" style="justify-content:center;" onclick="launchApp('game2048')">2048</button>
+          <button class="btn" style="justify-content:center;" onclick="launchApp('tetris')">Tetris</button>
+          <button class="btn" style="justify-content:center;" onclick="launchApp('snake')">Snake</button>
+          <button class="btn" style="justify-content:center;" onclick="launchApp('minesweeper')">Minesweeper</button>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="toggleLaunchpad(true)">Open Full Launchpad</button>
+      </div>
+
+      <div class="w-card">
+        <div class="w-title"><span>Quick Scratchpad</span><span id="w-note-state" style="color:var(--text-muted);font-weight:400;">VFS Synced</span></div>
+        <textarea class="w-note-box" id="w-scratchpad" placeholder="Notes saved to /root/System/scratchpad.txt..."></textarea>
+      </div>
+    </aside>
+
+    <!-- Floating Glassmorphic Dock -->
+    <nav id="dock-wrap">
+      <div id="dock"></div>
+    </nav>
+
+    <!-- Context Menu & Modal -->
+    <div id="context-menu" onclick="event.stopPropagation()"></div>
+    <div id="modal-backdrop" onclick="if(event.target.id==='modal-backdrop') closeModal()">
+      <div class="modal-box" id="modal-box" onclick="event.stopPropagation()"></div>
+    </div>
+
+    <!-- Lock Screen -->
+    <div id="lock-screen">
+      <div class="solara-sun" style="width:54px;height:54px;"></div>
+      <div style="font-size:34px;font-weight:700;font-family:var(--font-mono);" id="lock-clock">12:00</div>
+      <div style="font-size:13px;color:#94a3b8;" id="lock-date">Friday, December 11, 2026</div>
+      <div style="font-size:12px;color:#64748b;">SolaraOS Session Locked</div>
+      <button class="btn btn-primary" style="padding:10px 24px;font-size:13.5px;border-radius:99px;" onclick="unlockDesktop()">Unlock SolaraOS</button>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <!-- Hidden File / Folder Inputs -->
+    <input type="file" id="import-folder-input" webkitdirectory directory multiple style="display:none;" onchange="handleFolderImport(event)" />
+    <input type="file" id="import-json-input" accept=".json,application/json" style="display:none;" onchange="handleVFSBundleImport(event)" />
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. PROCEDURAL SVG ICON GENERATOR
+       ========================================================================== */
+    function svgIcon(type, size = 34) {
+      const icons = {
+        folder: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <path d="M4 10.5C4 8.567 5.567 7 7.5 7H14.2L17 10H28.5C30.433 10 32 11.567 32 13.5V26.5C32 28.433 30.433 30 28.5 30H7.5C5.567 30 4 28.433 4 26.5V10.5Z" fill="url(#fGrad)"/>
+          <defs><linearGradient id="fGrad" x1="4" y1="7" x2="32" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs>
+        </svg>`,
+        file: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <path d="M8 6C8 4.895 8.895 4 10 4H21L28 11V30C28 31.105 27.105 32 26 32H10C8.895 32 8 31.105 8 30V6Z" fill="#e2e8f0"/>
+          <path d="M21 4L28 11H22C21.448 11 21 10.552 21 10V4Z" fill="#94a3b8"/>
+          <rect x="12" y="16" width="12" height="2" rx="1" fill="#64748b"/>
+          <rect x="12" y="21" width="10" height="2" rx="1" fill="#64748b"/>
+        </svg>`,
+        launchpad: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <rect x="4" y="4" width="28" height="28" rx="8" fill="#1e1b2e" stroke="#f59e0b" stroke-width="1.5"/>
+          <circle cx="12" cy="12" r="2.5" fill="#fbbf24"/>
+          <circle cx="18" cy="12" r="2.5" fill="#38bdf8"/>
+          <circle cx="24" cy="12" r="2.5" fill="#34d399"/>
+          <circle cx="12" cy="18" r="2.5" fill="#f472b6"/>
+          <circle cx="18" cy="18" r="2.5" fill="#fb923c"/>
+          <circle cx="24" cy="18" r="2.5" fill="#a78bfa"/>
+          <circle cx="12" cy="24" r="2.5" fill="#facc15"/>
+          <circle cx="18" cy="24" r="2.5" fill="#22d3ee"/>
+          <circle cx="24" cy="24" r="2.5" fill="#4ade80"/>
+        </svg>`,
+        code: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <rect x="4" y="5" width="28" height="26" rx="7" fill="#172554" stroke="#38bdf8" stroke-width="1.5"/>
+          <path d="M14 13L9 18L14 23M22 13L27 18L22 23" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`,
+        terminal: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <rect x="4" y="5" width="28" height="26" rx="7" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+          <path d="M10 13L15 17.5L10 22M17 22H25" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`,
+        notes: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <rect x="6" y="4" width="24" height="28" rx="6" fill="#fef08a"/>
+          <rect x="6" y="4" width="24" height="7" rx="4" fill="#f59e0b"/>
+          <line x1="10" y1="16" x2="26" y2="16" stroke="#78350f" stroke-width="1.8"/>
+          <line x1="10" y1="21" x2="24" y2="21" stroke="#78350f" stroke-width="1.8"/>
+          <line x1="10" y1="26" x2="20" y2="26" stroke="#78350f" stroke-width="1.8"/>
+        </svg>`,
+        music: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <rect x="4" y="4" width="28" height="28" rx="8" fill="url(#mGrad)"/>
+          <path d="M15 24V12L25 10V22" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="12.5" cy="24" r="2.8" fill="#fff"/>
+          <circle cx="22.5" cy="22" r="2.8" fill="#fff"/>
+          <defs><linearGradient id="mGrad" x1="4" y1="4" x2="32" y2="32"><stop stop-color="#ec4899"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+        </svg>`,
+        paint: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <circle cx="18" cy="18" r="14" fill="#fff7ed" stroke="#f59e0b" stroke-width="1.5"/>
+          <circle cx="13" cy="13" r="2.4" fill="#ef4444"/>
+          <circle cx="21" cy="11" r="2.4" fill="#f59e0b"/>
+          <circle cx="24" cy="18" r="2.4" fill="#10b981"/>
+          <circle cx="19" cy="24" r="2.4" fill="#3b82f6"/>
+        </svg>`,
+        calc: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <rect x="7" y="4" width="22" height="28" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="1.4"/>
+          <rect x="10" y="7" width="16" height="6" rx="2" fill="#0f172a"/>
+          <circle cx="12" cy="18" r="1.8" fill="#f8fafc"/><circle cx="18" cy="18" r="1.8" fill="#f8fafc"/><circle cx="24" cy="18" r="1.8" fill="#f59e0b"/>
+          <circle cx="12" cy="24" r="1.8" fill="#f8fafc"/><circle cx="18" cy="24" r="1.8" fill="#f8fafc"/><circle cx="24" cy="24" r="1.8" fill="#f59e0b"/>
+        </svg>`,
+        sysmon: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <rect x="4" y="5" width="28" height="26" rx="7" fill="#062826" stroke="#10b981" stroke-width="1.5"/>
+          <path d="M8 20H13L16 12L20 24L23 17H28" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`,
+        studio: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <rect x="4" y="4" width="28" height="28" rx="8" fill="url(#sGrad)"/>
+          <path d="M18 9L26 14V22L18 27L10 22V14L18 9Z" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="18" cy="18" r="3" fill="#fff"/>
+          <defs><linearGradient id="sGrad" x1="4" y1="4" x2="32" y2="32"><stop stop-color="#f59e0b"/><stop offset="1" stop-color="#ea580c"/></linearGradient></defs>
+        </svg>`,
+        settings: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <rect x="4" y="4" width="28" height="28" rx="8" fill="#334155"/>
+          <circle cx="18" cy="18" r="6" stroke="#fbbf24" stroke-width="2.4"/>
+          <path d="M18 7V10M18 26V29M7 18H10M26 18H29M10.2 10.2L12.3 12.3M23.7 23.7L25.8 25.8M25.8 10.2L23.7 12.3M12.3 23.7L10.2 25.8" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>`,
+        game2048: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <rect x="4" y="4" width="28" height="28" rx="7" fill="#f59e0b"/>
+          <text x="18" y="22" text-anchor="middle" fill="#111" font-weight="800" font-size="10" font-family="sans-serif">2048</text>
+        </svg>`,
+        tetris: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <rect x="4" y="4" width="28" height="28" rx="7" fill="#1e1b4b"/>
+          <rect x="10" y="10" width="6" height="6" rx="1" fill="#38bdf8"/>
+          <rect x="16" y="10" width="6" height="6" rx="1" fill="#38bdf8"/>
+          <rect x="22" y="10" width="6" height="6" rx="1" fill="#38bdf8"/>
+          <rect x="16" y="16" width="6" height="6" rx="1" fill="#f59e0b"/>
+        </svg>`,
+        snake: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <rect x="4" y="4" width="28" height="28" rx="7" fill="#052e16"/>
+          <path d="M10 22H18V14H25" stroke="#4ade80" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="26" cy="14" r="2.2" fill="#f43f5e"/>
+        </svg>`,
+        mines: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <rect x="4" y="4" width="28" height="28" rx="7" fill="#27272a"/>
+          <circle cx="18" cy="18" r="6" fill="#f8fafc"/>
+          <path d="M18 9V27M9 18H27M11.6 11.6L24.4 24.4M24.4 11.6L11.6 24.4" stroke="#f8fafc" stroke-width="2" stroke-linecap="round"/>
+        </svg>`,
+        breakout: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <rect x="4" y="4" width="28" height="28" rx="7" fill="#0f172a"/>
+          <rect x="8" y="10" width="6" height="4" rx="1" fill="#f43f5e"/>
+          <rect x="15" y="10" width="6" height="4" rx="1" fill="#f59e0b"/>
+          <rect x="22" y="10" width="6" height="4" rx="1" fill="#38bdf8"/>
+          <rect x="12" y="26" width="12" height="3.5" rx="1.5" fill="#f8fafc"/>
+          <circle cx="18" cy="20" r="2.5" fill="#fbbf24"/>
+        </svg>`,
+        pong: `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <rect x="4" y="4" width="28" height="28" rx="7" fill="#111827"/>
+          <rect x="8" y="11" width="3" height="10" rx="1.5" fill="#38bdf8"/>
+          <rect x="25" y="15" width="3" height="10" rx="1.5" fill="#f59e0b"/>
+          <circle cx="18" cy="18" r="2.5" fill="#fff"/>
+        </svg>`
+      };
+      return icons[type] || icons.file;
+    }
+
+    /* ==========================================================================
+       2. PERSISTENT HIERARCHICAL VIRTUAL FILE SYSTEM (VFS)
+       ========================================================================== */
+    const VFS_STORAGE_KEY = "solara_os_vfs_v2";
+    let vfs = null;
+
+    function createDefaultVFS() {
+      const now = Date.now();
+      return {
+        name: "root",
+        type: "folder",
+        createdAt: now,
+        children: {
+          Desktop: {
+            name: "Desktop",
+            type: "folder",
+            createdAt: now,
+            children: {
+              "Welcome_to_SolaraOS.md": {
+                name: "Welcome_to_SolaraOS.md",
+                type: "file",
+                createdAt: now,
+                content: `# Welcome to SolaraOS\n\nSolaraOS runs from a single HTML file with:\n- Persistent hierarchical Virtual File System (/root/...)\n- All 10 native SolaraOS applications\n- 6 classic local HTML5 games (2048, Tetris, Snake, Minesweeper, Breakout, Pong)\n- Custom .app modules executed directly in the local DOM (no iframes)\n\nTry opening Terminal and typing: help`
+              },
+              "Hello_Solar.app": {
+                name: "Hello_Solar.app",
+                type: "file",
+                createdAt: now,
+                content: JSON.stringify({
+                  name: "Hello Solar",
+                  icon: "studio",
+                  category: "custom",
+                  width: 440,
+                  height: 300,
+                  html: `<div style="padding:20px;display:flex;flex-direction:column;gap:12px;">
+                    <h3 style="color:var(--accent);font-size:17px;">Hello from a Custom .app Module</h3>
+                    <p style="color:var(--text-secondary);">This app lives inside <code>/root/Desktop/Hello_Solar.app</code> and runs directly inside the local DOM.</p>
+                    <button class="btn btn-primary" id="custom-ping-btn">Trigger Solara Toast</button>
+                  </div>`,
+                  script: `container.querySelector("#custom-ping-btn").onclick = () => api.toast("Hello from Hello_Solar.app!");`
+                }, null, 2)
+              }
+            }
+          },
+          Documents: {
+            name: "Documents",
+            type: "folder",
+            createdAt: now,
+            children: {
+              "Notes.txt": {
+                name: "Notes.txt",
+                type: "file",
+                createdAt: now,
+                content: "Solar Notes & Ideas:\n- Customize wallpapers and accents in Settings.\n- Create new .app packages in App Loader."
+              }
+            }
+          },
+          Apps: {
+            name: "Apps",
+            type: "folder",
+            createdAt: now,
+            children: {
+              "Solar_Counter.app": {
+                name: "Solar_Counter.app",
+                type: "file",
+                createdAt: now,
+                content: JSON.stringify({
+                  name: "Solar Counter",
+                  icon: "calc",
+                  category: "custom",
+                  width: 360,
+                  height: 250,
+                  html: `<div style="padding:24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;">
+                    <div style="font-size:12px;color:var(--text-muted);">VFS Custom App (/root/Apps/Solar_Counter.app)</div>
+                    <div id="sc-val" style="font-size:40px;font-weight:800;font-family:var(--font-mono);color:var(--accent);">0</div>
+                    <div style="display:flex;gap:8px;">
+                      <button class="btn" id="sc-dec">-1</button>
+                      <button class="btn btn-primary" id="sc-inc">+1</button>
+                    </div>
+                  </div>`,
+                  script: `let c=0;const v=container.querySelector("#sc-val");container.querySelector("#sc-inc").onclick=()=>{c++;v.textContent=c;};container.querySelector("#sc-dec").onclick=()=>{c--;v.textContent=c;};`
+                }, null, 2)
+              }
+            }
+          },
+          Games: {
+            name: "Games",
+            type: "folder",
+            createdAt: now,
+            children: {
+              "2048.game": { name: "2048.game", type: "file", createdAt: now, content: "BUILTIN_GAME:game2048" },
+              "Tetris.game": { name: "Tetris.game", type: "file", createdAt: now, content: "BUILTIN_GAME:tetris" },
+              "Snake.game": { name: "Snake.game", type: "file", createdAt: now, content: "BUILTIN_GAME:snake" },
+              "Minesweeper.game": { name: "Minesweeper.game", type: "file", createdAt: now, content: "BUILTIN_GAME:minesweeper" },
+              "Breakout.game": { name: "Breakout.game", type: "file", createdAt: now, content: "BUILTIN_GAME:breakout" },
+              "Pong.game": { name: "Pong.game", type: "file", createdAt: now, content: "BUILTIN_GAME:pong" }
+            }
+          },
+          System: {
+            name: "System",
+            type: "folder",
+            createdAt: now,
+            children: {
+              "scratchpad.txt": {
+                name: "scratchpad.txt",
+                type: "file",
+                createdAt: now,
+                content: "Quick desktop scratchpad synced to VFS."
+              }
+            }
+          },
+          Media: {
+            name: "Media",
+            type: "folder",
+            createdAt: now,
+            children: {}
+          }
+        }
+      };
+    }
+
+    function saveVFS() {
+      try {
+        localStorage.setItem(VFS_STORAGE_KEY, JSON.stringify(vfs));
+      } catch (e) {
+        console.warn("VFS save warning:", e);
+      }
+      updateVFSBadge();
+      syncDesktopFromVFS();
+    }
+
+    function ensureVFSIntegrity() {
+      try {
+        const raw = localStorage.getItem(VFS_STORAGE_KEY);
+        if (raw) vfs = JSON.parse(raw);
+      } catch (e) {
+        vfs = null;
+      }
+      if (!vfs || vfs.type !== "folder" || !vfs.children) {
+        vfs = createDefaultVFS();
+      }
+      ["Desktop", "Documents", "Apps", "Games", "System", "Media"].forEach(dir => {
+        if (!vfs.children[dir] || vfs.children[dir].type !== "folder") {
+          vfs.children[dir] = { name: dir, type: "folder", createdAt: Date.now(), children: {} };
+        }
+      });
+      saveVFS();
+    }
+
+    function normalizePath(p) {
+      if (!p) return "/root";
+      const parts = p.split("/").filter(Boolean);
+      const stack = [];
+      for (const part of parts) {
+        if (part === ".") continue;
+        if (part === "..") {
+          if (stack.length > 1) stack.pop();
+        } else {
+          stack.push(part);
+        }
+      }
+      if (stack[0] !== "root") stack.unshift("root");
+      return "/" + stack.join("/");
+    }
+
+    function getNode(pathStr) {
+      const norm = normalizePath(pathStr);
+      const parts = norm.split("/").filter(Boolean);
+      let curr = vfs;
+      for (let i = 1; i < parts.length; i++) {
+        if (!curr || curr.type !== "folder" || !curr.children || !curr.children[parts[i]]) return null;
+        curr = curr.children[parts[i]];
+      }
+      return curr;
+    }
+
+    function splitParentAndName(pathStr) {
+      const norm = normalizePath(pathStr);
+      const parts = norm.split("/").filter(Boolean);
+      if (parts.length <= 1) return { parentPath: "/root", name: "" };
+      const name = parts.pop();
+      return { parentPath: "/" + parts.join("/"), name };
+    }
+
+    function vfsMkdir(parentPath, name) {
+      const clean = (name || "").trim().replace(/[\/\\]/g, "");
+      if (!clean) return { ok: false, msg: "Invalid folder name." };
+      const parent = getNode(parentPath);
+      if (!parent || parent.type !== "folder") return { ok: false, msg: "Parent folder missing." };
+      parent.children = parent.children || {};
+      if (parent.children[clean]) return { ok: false, msg: "Name already exists." };
+      parent.children[clean] = { name: clean, type: "folder", createdAt: Date.now(), children: {} };
+      saveVFS();
+      return { ok: true, path: `${normalizePath(parentPath)}/${clean}` };
+    }
+
+    function vfsCreateFile(parentPath, name, content = "") {
+      const clean = (name || "").trim().replace(/[\/\\]/g, "");
+      if (!clean) return { ok: false, msg: "Invalid file name." };
+      const parent = getNode(parentPath);
+      if (!parent || parent.type !== "folder") return { ok: false, msg: "Parent folder missing." };
+      parent.children = parent.children || {};
+      parent.children[clean] = { name: clean, type: "file", createdAt: Date.now(), content };
+      saveVFS();
+      return { ok: true, path: `${normalizePath(parentPath)}/${clean}` };
+    }
+
+    function vfsRename(targetPath, newName) {
+      const clean = (newName || "").trim().replace(/[\/\\]/g, "");
+      if (!clean) return { ok: false, msg: "Invalid name." };
+      const { parentPath, name } = splitParentAndName(targetPath);
+      const parent = getNode(parentPath);
+      if (!parent || !parent.children || !parent.children[name]) return { ok: false, msg: "Item not found." };
+      if (clean !== name && parent.children[clean]) return { ok: false, msg: "Target name exists." };
+      const node = parent.children[name];
+      delete parent.children[name];
+      node.name = clean;
+      parent.children[clean] = node;
+      saveVFS();
+      return { ok: true };
+    }
+
+    function vfsDelete(targetPath) {
+      const norm = normalizePath(targetPath);
+      if (norm === "/root" || ["/root/Desktop", "/root/Documents", "/root/Apps", "/root/Games", "/root/System", "/root/Media"].includes(norm)) {
+        return { ok: false, msg: "Protected system folder." };
+      }
+      const { parentPath, name } = splitParentAndName(norm);
+      const parent = getNode(parentPath);
+      if (!parent || !parent.children || !parent.children[name]) return { ok: false, msg: "Not found." };
+      delete parent.children[name];
+      saveVFS();
+      return { ok: true };
+    }
+
+    function countVFSNodes(node = vfs) {
+      if (!node) return 0;
+      let c = 1;
+      if (node.type === "folder" && node.children) {
+        for (const k of Object.keys(node.children)) c += countVFSNodes(node.children[k]);
+      }
+      return c;
+    }
+
+    function updateVFSBadge() {
+      const el = document.getElementById("vfs-count-label");
+      if (el && vfs) el.textContent = `${countVFSNodes(vfs)} VFS items`;
+    }
+
+    function resetVFSDefaults() {
+      vfs = createDefaultVFS();
+      saveVFS();
+      showToast("Virtual File System reset to defaults");
+    }
+
+    function exportVFSBundle() {
+      const blob = new Blob([JSON.stringify(vfs, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "solaraos-vfs-bundle.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported solaraos-vfs-bundle.json");
+    }
+
+    function handleVFSBundleImport(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && parsed.type === "folder" && parsed.children) {
+            vfs = parsed;
+            ensureVFSIntegrity();
+            showToast("Imported VFS bundle");
+          } else {
+            showToast("Invalid VFS JSON structure");
+          }
+        } catch (err) {
+          showToast("JSON parse error: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    }
+
+    function handleFolderImport(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const rootFolderName = files[0].webkitRelativePath.split("/")[0] || "ImportedFolder";
+      vfsMkdir("/root/Documents", rootFolderName);
+      let count = 0;
+      const readers = files.slice(0, 80).map(file => new Promise(resolve => {
+        const relParts = file.webkitRelativePath.split("/");
+        const subDirs = relParts.slice(1, -1);
+        let targetDir = `/root/Documents/${rootFolderName}`;
+        for (const d of subDirs) {
+          vfsMkdir(targetDir, d);
+          targetDir += "/" + d;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          vfsCreateFile(targetDir, file.name, typeof reader.result === "string" ? reader.result : "");
+          count++;
+          resolve();
+        };
+        reader.onerror = () => resolve();
+        reader.readAsText(file);
+      }));
+      Promise.all(readers).then(() => {
+        showToast(`Imported ${count} files into /root/Documents/${rootFolderName}`);
+      });
+      e.target.value = "";
+    }
+
+    /* ==========================================================================
+       3. UNIFIED APP & GAME CATALOG (NATIVE + CLASSIC HTML5 GAMES + VFS .APP)
+       ========================================================================== */
+    const APP_ID_ALIASES = {
+      files: "finder",
+      editor: "studio",
+      terminal: "terminal",
+      notes: "notes",
+      music: "music",
+      paint: "paint",
+      calc: "calc",
+      sysmon: "monitor",
+      studio: "studio",
+      apploader: "apploader",
+      settings: "settings",
+      "game:2048": "game2048",
+      game2048: "game2048",
+      "game:tetris": "tetris",
+      tetris: "tetris",
+      "game:snake": "snake",
+      snake: "snake",
+      "game:minesweeper": "minesweeper",
+      minesweeper: "minesweeper",
+      "game:breakout": "breakout",
+      breakout: "breakout",
+      "game:pong": "pong",
+      pong: "pong"
+    };
+
+    function resolveAppId(appId) {
+      if (!appId) return "";
+      if (appId.startsWith("dyn:")) return appId;
+      return APP_ID_ALIASES[appId] || appId;
+    }
+
+    const CATALOG_APPS = [
+      { id: "finder", name: "Solara Finder", icon: "folder", category: "system", pinned: true, desktop: true, width: 760, height: 480 },
+      { id: "launchpad_btn", name: "Launchpad", icon: "launchpad", category: "system", pinned: true, desktop: false, isAction: () => toggleLaunchpad() },
+      { id: "studio", name: "Code Studio", icon: "code", category: "productivity", pinned: true, desktop: true, width: 680, height: 460 },
+      { id: "terminal", name: "Terminal", icon: "terminal", category: "system", pinned: true, desktop: true, width: 640, height: 410 },
+      { id: "notes", name: "Solar Notes", icon: "notes", category: "productivity", pinned: false, desktop: true, width: 580, height: 430 },
+      { id: "music", name: "Solara Music", icon: "music", category: "productivity", pinned: true, desktop: true, width: 440, height: 370 },
+      { id: "paint", name: "Solara Paint", icon: "paint", category: "productivity", pinned: false, desktop: true, width: 640, height: 470 },
+      { id: "calc", name: "Solara Calc", icon: "calc", category: "productivity", pinned: false, desktop: true, width: 320, height: 430 },
+      { id: "monitor", name: "System Monitor", icon: "sysmon", category: "system", pinned: false, desktop: true, width: 480, height: 410 },
+      { id: "apploader", name: "App Loader", icon: "studio", category: "system", pinned: true, desktop: true, width: 660, height: 460 },
+      { id: "settings", name: "Settings", icon: "settings", category: "system", pinned: true, desktop: true, width: 600, height: 460 },
+
+      // 6 Classic Local HTML5 Games (No Iframes)
+      { id: "game2048", name: "2048", icon: "game2048", category: "games", pinned: false, desktop: true, width: 420, height: 520 },
+      { id: "tetris", name: "Tetris", icon: "tetris", category: "games", pinned: false, desktop: true, width: 460, height: 540 },
+      { id: "snake", name: "Snake", icon: "snake", category: "games", pinned: false, desktop: true, width: 460, height: 510 },
+      { id: "minesweeper", name: "Minesweeper", icon: "mines", category: "games", pinned: false, desktop: true, width: 450, height: 510 },
+      { id: "breakout", name: "Breakout", icon: "breakout", category: "games", pinned: false, desktop: true, width: 520, height: 470 },
+      { id: "pong", name: "Pong", icon: "pong", category: "games", pinned: false, desktop: true, width: 540, height: 440 }
+    ];
+
+    function getDynamicVFSApps() {
+      const results = [];
+      function walk(node, path) {
+        if (!node || node.type !== "folder" || !node.children) return;
+        for (const key of Object.keys(node.children)) {
+          const child = node.children[key];
+          const fullPath = `${path}/${key}`;
+          if (child.type === "folder") {
+            walk(child, fullPath);
+          } else if (child.name.endsWith(".app")) {
+            try {
+              const pkg = JSON.parse(child.content);
+              results.push({
+                id: "dyn:" + fullPath,
+                name: pkg.name || child.name.replace(/\.app$/, ""),
+                icon: pkg.icon || "studio",
+                category: "custom",
+                pinned: false,
+                desktop: false,
+                width: pkg.width || 520,
+                height: pkg.height || 380,
+                filePath: fullPath,
+                pkg
+              });
+            } catch (e) {
+              // Ignore malformed .app until edited
+            }
+          }
+        }
+      }
+      walk(vfs, "/root");
+      return results;
+    }
+
+    function getAllApps() {
+      return [...CATALOG_APPS, ...getDynamicVFSApps()];
+    }
+
+    window.SolaraAPI = {
+      toast: (msg) => showToast(msg),
+      openApp: (id, params) => launchApp(id, params),
+      vfsCreateFile,
+      vfsMkdir,
+      getNode
+    };
+
+    /* ==========================================================================
+       4. WINDOW MANAGER (DIRECT DOM MOUNTING — ZERO IFRAMES)
+       ========================================================================== */
+    let windows = [];
+    let zCounter = 100;
+    let activeWinId = null;
+
+    function launchApp(appId, params = {}) {
+      try {
+        closeAllMenus();
+        toggleLaunchpad(false);
+
+        const resolvedId = resolveAppId(appId);
+        const appDef = getAllApps().find(a => a.id === resolvedId);
+        if (!appDef) {
+          showToast(`App not found: ${appId}`);
+          return;
+        }
+
+        if (typeof appDef.isAction === "function") {
+          appDef.isAction();
+          return;
+        }
+
+        if (!params.forceNew && ["settings", "calc", "monitor", "music", "apploader"].includes(resolvedId)) {
+          const existing = windows.find(w => w.appId === resolvedId && document.body.contains(w.el));
+          if (existing) {
+            restoreWindow(existing.id);
+            focusWindow(existing.id);
+            return;
+          }
+        }
+
+        const winId = "win-" + Date.now() + "-" + Math.floor(Math.random() * 999);
+        const offset = (windows.length % 6) * 24;
+        const maxW = Math.max(300, window.innerWidth - 16);
+        const maxH = Math.max(220, window.innerHeight - 116);
+        const width = Math.min(appDef.width || 620, maxW);
+        const height = Math.min(appDef.height || 440, maxH);
+        const left = Math.max(8, Math.min(72 + offset, Math.max(8, window.innerWidth - width - 8)));
+        const top = Math.max(42, Math.min(52 + offset, Math.max(42, window.innerHeight - height - 80)));
+
+        const winEl = document.createElement("div");
+        winEl.className = "window focused";
+        winEl.id = winId;
+        winEl.style.cssText = `width:${width}px;height:${height}px;left:${left}px;top:${top}px;z-index:${++zCounter};`;
+
+        const titleText = params.title || appDef.name;
+        winEl.innerHTML = `
+          <div class="window-header" ondblclick="toggleMaximize('${winId}')">
+            <div class="win-controls">
+              <button class="win-dot win-close" title="Close" onclick="closeWindow('${winId}')"></button>
+              <button class="win-dot win-min" title="Minimize" onclick="minimizeWindow('${winId}')"></button>
+              <button class="win-dot win-max" title="Maximize" onclick="toggleMaximize('${winId}')"></button>
+            </div>
+            <div class="window-title">${titleText}</div>
+            <div style="width:44px;"></div>
+          </div>
+          <div class="window-body" id="${winId}-body"></div>
+          <div class="resizer resizer-r" data-dir="r"></div>
+          <div class="resizer resizer-b" data-dir="b"></div>
+          <div class="resizer resizer-l" data-dir="l"></div>
+          <div class="resizer resizer-t" data-dir="t"></div>
+          <div class="resizer resizer-br" data-dir="br"></div>
+          <div class="resizer resizer-bl" data-dir="bl"></div>
+          <div class="resizer resizer-tr" data-dir="tr"></div>
+          <div class="resizer resizer-tl" data-dir="tl"></div>
+        `;
+
+        const desktopEl = document.getElementById("desktop") || document.body;
+        desktopEl.appendChild(winEl);
+        winEl.addEventListener("mousedown", () => focusWindow(winId));
+        bindWindowDrag(winEl);
+        bindWindowResize(winEl);
+
+        const winObj = { id: winId, appId: resolvedId, title: titleText, el: winEl, minimized: false, maximized: false, cleanup: null };
+        windows.push(winObj);
+        focusWindow(winId);
+        renderDock();
+
+        const bodyEl = winEl.querySelector(".window-body");
+        mountAppIntoDOM(appDef, bodyEl, winObj, params);
+      } catch (err) {
+        console.error("SolaraOS launchApp error:", err);
+        showToast(`Failed to launch ${appId}: ${err.message}`);
+      }
+    }
+
+    function focusWindow(winId) {
+      activeWinId = winId;
+      windows.forEach(w => {
+        if (!w.el || !document.body.contains(w.el)) return;
+        if (w.id === winId) {
+          w.el.classList.add("focused");
+          w.el.style.zIndex = ++zCounter;
+          const tbTitle = document.getElementById("tb-active-title");
+          if (tbTitle) tbTitle.textContent = w.title;
+        } else {
+          w.el.classList.remove("focused");
+        }
+      });
+    }
+
+    function closeWindow(winId) {
+      const idx = windows.findIndex(w => w.id === winId);
+      if (idx === -1) return;
+      const w = windows[idx];
+      if (typeof w.cleanup === "function") {
+        try { w.cleanup(); } catch (e) { console.warn("Cleanup error:", e); }
+      }
+      if (w.el && w.el.parentNode) w.el.parentNode.removeChild(w.el);
+      windows.splice(idx, 1);
+      if (windows.length) focusWindow(windows[windows.length - 1].id);
+      else {
+        activeWinId = null;
+        const tbTitle = document.getElementById("tb-active-title");
+        if (tbTitle) tbTitle.textContent = "Finder";
+      }
+      renderDock();
+    }
+
+    function minimizeWindow(winId) {
+      const w = windows.find(x => x.id === winId);
+      if (!w) return;
+      w.minimized = true;
+      w.el.classList.add("minimized");
+      renderDock();
+    }
+
+    function restoreWindow(winId) {
+      const w = windows.find(x => x.id === winId);
+      if (!w) return;
+      w.minimized = false;
+      w.el.classList.remove("minimized");
+      focusWindow(winId);
+      renderDock();
+    }
+
+    function toggleMaximize(winId) {
+      const w = windows.find(x => x.id === winId);
+      if (!w) return;
+      w.maximized = !w.maximized;
+      w.el.classList.toggle("maximized", w.maximized);
+      focusWindow(winId);
+    }
+
+    function bindWindowDrag(winEl) {
+      const header = winEl.querySelector(".window-header");
+      if (!header) return;
+      let drag = false, sx = 0, sy = 0, ol = 0, ot = 0;
+      const down = (e) => {
+        if (e.target.closest(".win-dot") || winEl.classList.contains("maximized")) return;
+        drag = true;
+        const p = e.touches ? e.touches[0] : e;
+        sx = p.clientX; sy = p.clientY; ol = winEl.offsetLeft; ot = winEl.offsetTop;
+      };
+      const move = (e) => {
+        if (!drag || !document.body.contains(winEl)) return;
+        const p = e.touches ? e.touches[0] : e;
+        const maxLeft = Math.max(6, window.innerWidth - 110);
+        const maxTop = Math.max(34, window.innerHeight - 110);
+        winEl.style.left = Math.max(4, Math.min(maxLeft, ol + (p.clientX - sx))) + "px";
+        winEl.style.top = Math.max(34, Math.min(maxTop, ot + (p.clientY - sy))) + "px";
+      };
+      const up = () => { drag = false; };
+      header.addEventListener("mousedown", down);
+      header.addEventListener("touchstart", down, { passive: true });
+      window.addEventListener("mousemove", move);
+      window.addEventListener("touchmove", move, { passive: true });
+      window.addEventListener("mouseup", up);
+      window.addEventListener("touchend", up);
+    }
+
+    function bindWindowResize(winEl) {
+      winEl.querySelectorAll(".resizer").forEach(h => {
+        h.addEventListener("mousedown", (e) => {
+          if (winEl.classList.contains("maximized")) return;
+          e.stopPropagation();
+          const dir = h.dataset.dir, sx = e.clientX, sy = e.clientY;
+          const sw = winEl.offsetWidth, sh = winEl.offsetHeight, sl = winEl.offsetLeft, st = winEl.offsetTop;
+          const move = (ev) => {
+            if (!document.body.contains(winEl)) return;
+            const dx = ev.clientX - sx, dy = ev.clientY - sy;
+            const maxW = Math.max(290, window.innerWidth - sl - 6);
+            const maxH = Math.max(210, window.innerHeight - st - 76);
+            if (dir.includes("r")) winEl.style.width = Math.max(290, Math.min(maxW, sw + dx)) + "px";
+            if (dir.includes("b")) winEl.style.height = Math.max(210, Math.min(maxH, sh + dy)) + "px";
+            if (dir.includes("l") && sw - dx > 290) { winEl.style.width = (sw - dx) + "px"; winEl.style.left = Math.max(4, sl + dx) + "px"; }
+            if (dir.includes("t") && sh - dy > 210) { winEl.style.height = (sh - dy) + "px"; winEl.style.top = Math.max(34, st + dy) + "px"; }
+          };
+          const up = () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); };
+          window.addEventListener("mousemove", move);
+          window.addEventListener("mouseup", up);
+        });
+      });
+    }
+
+    /* ==========================================================================
+       5. DIRECT DOM MOUNTING FOR APPS, GAMES & CUSTOM .APP PACKAGES (NO IFRAMES)
+       ========================================================================== */
+    function mountAppIntoDOM(appDef, bodyEl, winObj, params) {
+      if (!bodyEl) return;
+      bodyEl.innerHTML = "";
+
+      const runSafe = (fn) => {
+        try {
+          fn();
+        } catch (err) {
+          console.error(`Error mounting ${appDef.id}:`, err);
+          bodyEl.innerHTML = `<div style="padding:18px;color:#fca5a5;font-family:var(--font-mono);font-size:12px;">
+            <div style="font-weight:700;color:#ef4444;margin-bottom:6px;">App Error Boundary (${appDef.name})</div>
+            <div>${err.message}</div>
+          </div>`;
+        }
+      };
+
+      const id = resolveAppId(appDef.id);
+      if (id === "finder") return runSafe(() => mountFinderApp(bodyEl, params.path || "/root"));
+      if (id === "studio") return runSafe(() => mountCodeStudioApp(bodyEl, winObj, params.filePath || "/root/Desktop/Welcome_to_SolaraOS.md"));
+      if (id === "terminal") return runSafe(() => mountTerminalApp(bodyEl));
+      if (id === "notes") return runSafe(() => mountNotesApp(bodyEl));
+      if (id === "music") return runSafe(() => mountMusicApp(bodyEl, winObj));
+      if (id === "paint") return runSafe(() => mountPaintApp(bodyEl, winObj));
+      if (id === "calc") return runSafe(() => mountCalcApp(bodyEl));
+      if (id === "monitor") return runSafe(() => mountSysMonApp(bodyEl, winObj));
+      if (id === "apploader") return runSafe(() => mountAppLoaderStudio(bodyEl));
+      if (id === "settings") return runSafe(() => mountSettingsApp(bodyEl));
+
+      // 6 Classic Local HTML5 Games
+      if (id === "game2048") return runSafe(() => mountGame2048(bodyEl, winObj));
+      if (id === "tetris") return runSafe(() => mountGameTetris(bodyEl, winObj));
+      if (id === "snake") return runSafe(() => mountGameSnake(bodyEl, winObj));
+      if (id === "minesweeper") return runSafe(() => mountGameMinesweeper(bodyEl));
+      if (id === "breakout") return runSafe(() => mountGameBreakout(bodyEl, winObj));
+      if (id === "pong") return runSafe(() => mountGamePong(bodyEl, winObj));
+
+      // Custom .app Package Execution Directly in Local DOM
+      if (id.startsWith("dyn:") && appDef.pkg) {
+        return runSafe(() => {
+          const mount = document.createElement("div");
+          mount.className = "solara-app-mount";
+          mount.innerHTML = appDef.pkg.html || "";
+          bodyEl.appendChild(mount);
+          if (appDef.pkg.script) {
+            const fn = new Function("container", "api", "winObj", appDef.pkg.script);
+            fn(mount, window.SolaraAPI, winObj);
+          }
+        });
+      }
+
+      bodyEl.innerHTML = `<div style="padding:18px;color:var(--text-secondary);">No renderer registered for <code>${appDef.id}</code>.</div>`;
+    }
+
+    function openVFSFile(filePath) {
+      const node = getNode(filePath);
+      if (!node) return;
+      if (node.type === "folder") return launchApp("finder", { path: filePath, forceNew: true });
+      if (node.content && node.content.startsWith("BUILTIN_GAME:")) {
+        const gId = resolveAppId(node.content.split(":")[1].trim());
+        return launchApp(gId, { forceNew: true });
+      }
+      if (node.name.endsWith(".app")) return launchApp("dyn:" + filePath, { forceNew: true });
+      launchApp("studio", { filePath, title: `Code Studio — ${node.name}`, forceNew: true });
+    }
+
+    /* ==========================================================================
+       6. ALL 10 NATIVE SOLARAOS APPLICATIONS
+       ========================================================================== */
+
+    /* --- 6.1 SOLARA FINDER (DUAL-PANE HIERARCHICAL VFS BROWSER) --- */
+    function mountFinderApp(container, startPath = "/root") {
+      let cwd = normalizePath(startPath);
+      if (!getNode(cwd)) cwd = "/root";
+      let sel = null;
+      const expanded = new Set(["/root", "/root/Desktop", "/root/Documents", "/root/Apps", "/root/Games", "/root/System", "/root/Media"]);
+
+      container.innerHTML = `
+        <div style="display:flex;flex-direction:column;height:100%;">
+          <div style="display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--glass-border);background:rgba(0,0,0,0.18);flex-wrap:wrap;">
+            <button class="btn" id="f-up" title="Parent Folder">↑ Up</button>
+            <input class="input-ctl" id="f-path" style="flex:1;min-width:160px;font-family:var(--font-mono);" readonly />
+            <button class="btn" id="f-newf">+ Folder</button>
+            <button class="btn" id="f-newfile">+ File</button>
+            <button class="btn btn-primary" id="f-newapp">+ .app</button>
+          </div>
+          <div style="flex:1;display:flex;min-height:0;">
+            <div id="f-tree" style="width:215px;border-right:1px solid var(--glass-border);padding:8px;overflow-y:auto;background:rgba(0,0,0,0.12);"></div>
+            <div id="f-view" style="flex:1;padding:12px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));grid-auto-rows:100px;gap:10px;align-content:start;"></div>
+          </div>
+        </div>
+      `;
+
+      const treeEl = container.querySelector("#f-tree");
+      const viewEl = container.querySelector("#f-view");
+      const pathInp = container.querySelector("#f-path");
+
+      function renderTree(node, p, depth = 0) {
+        if (!node || node.type !== "folder") return "";
+        const isOpen = expanded.has(p);
+        const isCur = cwd === p;
+        const kids = Object.keys(node.children || {}).filter(k => node.children[k].type === "folder").sort();
+        let html = `<div data-tp="${p}" style="display:flex;align-items:center;gap:5px;padding:5px 7px;padding-left:${8 + depth * 12}px;border-radius:7px;cursor:pointer;background:${isCur ? "var(--accent-soft)" : "transparent"};color:${isCur ? "var(--accent-hover)" : "var(--text-primary)"};font-size:12px;">
+          <span style="width:12px;font-size:10px;opacity:0.75;">${kids.length ? (isOpen ? "▾" : "▸") : ""}</span>
+          ${svgIcon("folder", 15)}
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${node.name}</span>
+        </div>`;
+        if (isOpen) {
+          for (const k of kids) html += renderTree(node.children[k], `${p}/${k}`, depth + 1);
+        }
+        return html;
+      }
+
+      function render() {
+        const dir = getNode(cwd);
+        if (!dir || dir.type !== "folder") { cwd = "/root"; return render(); }
+        pathInp.value = cwd;
+        treeEl.innerHTML = renderTree(vfs, "/root", 0);
+        treeEl.querySelectorAll("[data-tp]").forEach(el => {
+          el.onclick = () => {
+            const tp = el.dataset.tp;
+            cwd = tp;
+            if (expanded.has(tp)) expanded.delete(tp); else expanded.add(tp);
+            sel = null;
+            render();
+          };
+        });
+
+        const entries = Object.keys(dir.children || {}).sort((a, b) => {
+          const ta = dir.children[a].type === "folder" ? 0 : 1;
+          const tb = dir.children[b].type === "folder" ? 0 : 1;
+          return ta !== tb ? ta - tb : a.localeCompare(b);
+        });
+
+        viewEl.innerHTML = entries.map(name => {
+          const item = dir.children[name];
+          const isSel = sel === name;
+          let iconType = "file";
+          if (item.type === "folder") iconType = "folder";
+          else if (name.endsWith(".app")) iconType = "studio";
+          else if (name.endsWith(".game")) iconType = "game2048";
+          return `<div data-n="${name}" style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 5px;border-radius:9px;cursor:pointer;text-align:center;background:${isSel ? "var(--accent-soft)" : "transparent"};border:1px solid ${isSel ? "rgba(245,158,11,0.4)" : "transparent"};">
+            ${svgIcon(iconType, 32)}
+            <span style="font-size:11px;line-height:1.25;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${name}</span>
+          </div>`;
+        }).join("") || `<div style="grid-column:1/-1;color:var(--text-muted);padding:16px;">Empty folder</div>`;
+
+        viewEl.querySelectorAll("[data-n]").forEach(el => {
+          const name = el.dataset.n;
+          const full = `${cwd}/${name}`;
+          el.onclick = (e) => { e.stopPropagation(); sel = name; render(); };
+          el.ondblclick = () => {
+            const n = getNode(full);
+            if (n.type === "folder") { cwd = full; expanded.add(cwd); sel = null; render(); }
+            else openVFSFile(full);
+          };
+          el.oncontextmenu = (e) => {
+            e.preventDefault(); e.stopPropagation(); sel = name; render();
+            openContextMenu(e.clientX, e.clientY, [
+              { label: "Open / Run", action: () => { const n = getNode(full); n.type === "folder" ? (cwd = full, render()) : openVFSFile(full); } },
+              { label: "Edit in Code Studio", action: () => launchApp("studio", { filePath: full, forceNew: true }) },
+              { label: "Rename...", action: () => promptRenameNode(full, render) },
+              { label: "Move To...", action: () => promptMoveNode(full, render) },
+              { sep: true },
+              { label: "Delete", danger: true, action: () => confirmDeleteNode(full, render) }
+            ]);
+          };
+        });
+      }
+
+      container.querySelector("#f-up").onclick = () => { if (cwd !== "/root") { cwd = splitParentAndName(cwd).parentPath; sel = null; render(); } };
+      container.querySelector("#f-newf").onclick = () => promptNewFolder(cwd, render);
+      container.querySelector("#f-newfile").onclick = () => promptNewFile(cwd, render);
+      container.querySelector("#f-newapp").onclick = () => {
+        const defaultPkg = JSON.stringify({
+          name: "Custom Widget",
+          icon: "studio",
+          category: "custom",
+          width: 420,
+          height: 280,
+          html: `<div style="padding:20px;"><h3>Custom Solara App</h3><p>Edit this .app JSON in Code Studio and click Run!</p></div>`,
+          script: `api.toast("Custom .app mounted!");`
+        }, null, 2);
+        const res = vfsCreateFile(cwd, `Widget_${Date.now().toString().slice(-4)}.app`, defaultPkg);
+        if (res.ok) { render(); launchApp("studio", { filePath: res.path, forceNew: true }); }
+      };
+      render();
+    }
+
+    /* --- 6.2 CODE STUDIO --- */
+    function mountCodeStudioApp(container, winObj, initialPath) {
+      let filePath = normalizePath(initialPath);
+      let node = getNode(filePath);
+      if (!node || node.type !== "file") {
+        filePath = "/root/Desktop/Welcome_to_SolaraOS.md";
+        node = getNode(filePath);
+      }
+
+      container.innerHTML = `
+        <div style="display:flex;flex-direction:column;height:100%;">
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--glass-border);background:rgba(0,0,0,0.18);">
+            <span id="cs-path" style="flex:1;font-family:var(--font-mono);font-size:11.5px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${filePath}</span>
+            <button class="btn" id="cs-save">Save</button>
+            <button class="btn btn-primary" id="cs-run">Run / Preview</button>
+          </div>
+          <div style="flex:1;display:flex;min-height:0;background:rgba(8,8,15,0.45);">
+            <pre id="cs-lines" style="width:44px;padding:12px 6px;text-align:right;font-family:var(--font-mono);font-size:12px;line-height:1.55;color:var(--text-muted);border-right:1px solid var(--glass-border);overflow:hidden;user-select:none;">1</pre>
+            <textarea id="cs-area" spellcheck="false" style="flex:1;padding:12px;border:none;outline:none;background:transparent;color:var(--text-primary);font-family:var(--font-mono);font-size:12px;line-height:1.55;resize:none;">${node ? node.content : ""}</textarea>
+          </div>
+        </div>
+      `;
+
+      const area = container.querySelector("#cs-area");
+      const lines = container.querySelector("#cs-lines");
+
+      function syncLines() {
+        const count = area.value.split("\n").length;
+        lines.textContent = Array.from({ length: count }, (_, i) => i + 1).join("\n");
+        lines.scrollTop = area.scrollTop;
+      }
+
+      function save() {
+        const { parentPath, name } = splitParentAndName(filePath);
+        vfsCreateFile(parentPath, name, area.value);
+        showToast(`Saved ${name}`);
+      }
+
+      area.addEventListener("input", syncLines);
+      area.addEventListener("scroll", () => { lines.scrollTop = area.scrollTop; });
+      container.querySelector("#cs-save").onclick = save;
+      container.querySelector("#cs-run").onclick = () => {
+        save();
+        if (filePath.endsWith(".app")) launchApp("dyn:" + filePath, { forceNew: true });
+        else if (filePath.endsWith(".game")) openVFSFile(filePath);
+        else if (filePath.endsWith(".js")) {
+          try { new Function("api", area.value)(window.SolaraAPI); showToast("Executed JS"); }
+          catch (err) { showToast("Error: " + err.message); }
+        } else showToast("Saved file!");
+      };
+      syncLines();
+    }
+
+    /* --- 6.3 TERMINAL --- */
+    function mountTerminalApp(container) {
+      let cwd = "/root";
+      container.innerHTML = `
+        <div style="display:flex;flex-direction:column;height:100%;background:#090910;color:#e2e8f0;font-family:var(--font-mono);font-size:12px;padding:10px;">
+          <div id="term-out" style="flex:1;overflow-y:auto;white-space:pre-wrap;line-height:1.5;margin-bottom:8px;">SolaraOS Shell v2.0 — Type 'help' for commands.\n</div>
+          <div style="display:flex;align-items:center;gap:6px;border-top:1px solid rgba(255,255,255,0.1);padding-top:8px;">
+            <span id="term-prompt" style="color:var(--accent);font-weight:700;">solara:${cwd}$</span>
+            <input id="term-in" autocomplete="off" spellcheck="false" style="flex:1;background:transparent;border:none;outline:none;color:#fff;font-family:var(--font-mono);font-size:12px;" />
+          </div>
+        </div>
+      `;
+
+      const out = container.querySelector("#term-out");
+      const inp = container.querySelector("#term-in");
+      const promptEl = container.querySelector("#term-prompt");
+
+      function print(txt) {
+        out.textContent += txt + "\n";
+        out.scrollTop = out.scrollHeight;
+      }
+
+      function execCmd(raw) {
+        const line = raw.trim();
+        print(`solara:${cwd}$ ${line}`);
+        if (!line) return;
+        const [cmd, ...args] = line.split(/\s+/);
+        const target = args[0] ? normalizePath(args[0].startsWith("/") ? args[0] : `${cwd}/${args[0]}`) : cwd;
+
+        if (cmd === "help") {
+          print("Commands: help, ls, cd, pwd, tree, cat, mkdir, touch, rm, cp, mv, open, run, neofetch, clear, date");
+        } else if (cmd === "clear") {
+          out.textContent = "";
+        } else if (cmd === "pwd") {
+          print(cwd);
+        } else if (cmd === "date") {
+          print(new Date().toString());
+        } else if (cmd === "ls") {
+          const n = getNode(target);
+          if (!n || n.type !== "folder") print(`ls: cannot access '${args[0] || cwd}'`);
+          else print(Object.keys(n.children || {}).map(k => n.children[k].type === "folder" ? k + "/" : k).join("  ") || "(empty)");
+        } else if (cmd === "cd") {
+          const dest = args[0] ? normalizePath(args[0].startsWith("/") ? args[0] : `${cwd}/${args[0]}`) : "/root";
+          const n = getNode(dest);
+          if (n && n.type === "folder") { cwd = dest; promptEl.textContent = `solara:${cwd}$`; }
+          else print(`cd: no such directory: ${args[0]}`);
+        } else if (cmd === "cat") {
+          const n = getNode(target);
+          if (!n || n.type !== "file") print(`cat: ${args[0]}: not a file`);
+          else print(n.content);
+        } else if (cmd === "mkdir") {
+          if (!args[0]) return print("usage: mkdir <name>");
+          const { parentPath, name } = splitParentAndName(target);
+          const r = vfsMkdir(parentPath, name);
+          print(r.ok ? `Created ${r.path}` : r.msg);
+        } else if (cmd === "touch") {
+          if (!args[0]) return print("usage: touch <name>");
+          const { parentPath, name } = splitParentAndName(target);
+          const r = vfsCreateFile(parentPath, name, "");
+          print(r.ok ? `Touched ${r.path}` : r.msg);
+        } else if (cmd === "rm") {
+          if (!args[0]) return print("usage: rm <path>");
+          const r = vfsDelete(target);
+          print(r.ok ? `Removed ${target}` : r.msg);
+        } else if (cmd === "cp" || cmd === "mv") {
+          if (!args[0] || !args[1]) return print(`usage: ${cmd} <src> <dst>`);
+          const srcPath = normalizePath(args[0].startsWith("/") ? args[0] : `${cwd}/${args[0]}`);
+          const dstPath = normalizePath(args[1].startsWith("/") ? args[1] : `${cwd}/${args[1]}`);
+          const srcNode = getNode(srcPath);
+          if (!srcNode || srcNode.type !== "file") return print("Source file not found");
+          const dstNode = getNode(dstPath);
+          const finalDst = dstNode && dstNode.type === "folder" ? `${dstPath}/${srcNode.name}` : dstPath;
+          const { parentPath, name } = splitParentAndName(finalDst);
+          const cr = vfsCreateFile(parentPath, name, srcNode.content);
+          if (!cr.ok) return print(cr.msg);
+          if (cmd === "mv") vfsDelete(srcPath);
+          print(`${cmd} -> ${cr.path}`);
+        } else if (cmd === "tree") {
+          const start = getNode(target) || vfs;
+          const walk = (node, prefix = "") => {
+            if (!node || node.type !== "folder") return;
+            const keys = Object.keys(node.children || {});
+            keys.forEach((k, idx) => {
+              const last = idx === keys.length - 1;
+              const child = node.children[k];
+              print(`${prefix}${last ? "└── " : "├── "}${k}${child.type === "folder" ? "/" : ""}`);
+              if (child.type === "folder") walk(child, prefix + (last ? "    " : "│   "));
+            });
+          };
+          print(target);
+          walk(start);
+        } else if (cmd === "open" || cmd === "run") {
+          if (!args[0]) return print("usage: open <app-id | vfs-path>");
+          const candidate = normalizePath(args[0].startsWith("/") ? args[0] : `${cwd}/${args[0]}`);
+          if (getNode(candidate)) openVFSFile(candidate);
+          else launchApp(args[0], { forceNew: true });
+          print(`Launched ${args[0]}`);
+        } else if (cmd === "neofetch") {
+          print(`SolaraOS 2.0 (Single-File Web Desktop)\nVFS Nodes: ${countVFSNodes(vfs)}\nOpen Windows: ${windows.length}\nResolution: ${window.innerWidth}x${window.innerHeight}`);
+        } else {
+          print(`Command not found: ${cmd}. Type 'help'.`);
+        }
+      }
+
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          const val = inp.value;
+          inp.value = "";
+          execCmd(val);
+        }
+      });
+      setTimeout(() => inp.focus(), 40);
+    }
+
+    /* --- 6.4 SOLAR NOTES --- */
+    function mountNotesApp(container) {
+      container.innerHTML = `
+        <div style="display:flex;height:100%;">
+          <div style="width:190px;border-right:1px solid var(--glass-border);padding:8px;display:flex;flex-direction:column;gap:6px;background:rgba(0,0,0,0.12);">
+            <button class="btn btn-primary" id="sn-new" style="justify-content:center;">+ New Note</button>
+            <div id="sn-list" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px;"></div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;">
+            <div style="padding:8px 12px;border-bottom:1px solid var(--glass-border);display:flex;justify-content:space-between;align-items:center;">
+              <span id="sn-title" style="font-weight:600;">Notes.txt</span>
+              <button class="btn" id="sn-save">Save Note</button>
+            </div>
+            <textarea id="sn-body" style="flex:1;padding:12px;border:none;outline:none;background:transparent;color:var(--text-primary);font-family:var(--font-sans);font-size:13px;resize:none;"></textarea>
+          </div>
+        </div>
+      `;
+
+      let currentName = "Notes.txt";
+      const listEl = container.querySelector("#sn-list");
+      const titleEl = container.querySelector("#sn-title");
+      const bodyEl = container.querySelector("#sn-body");
+
+      function loadList() {
+        const docs = getNode("/root/Documents");
+        const files = Object.keys((docs && docs.children) || {}).filter(k => docs.children[k].type === "file");
+        if (!files.includes(currentName)) currentName = files[0] || "Notes.txt";
+        listEl.innerHTML = files.map(f => `<div data-nf="${f}" style="padding:6px 8px;border-radius:7px;cursor:pointer;background:${f === currentName ? "var(--accent-soft)" : "transparent"};font-size:12px;">${f}</div>`).join("");
+        listEl.querySelectorAll("[data-nf]").forEach(el => {
+          el.onclick = () => { currentName = el.dataset.nf; loadList(); openNote(); };
+        });
+      }
+
+      function openNote() {
+        titleEl.textContent = currentName;
+        const n = getNode(`/root/Documents/${currentName}`);
+        bodyEl.value = n ? n.content : "";
+      }
+
+      container.querySelector("#sn-save").onclick = () => {
+        vfsCreateFile("/root/Documents", currentName, bodyEl.value);
+        showToast(`Saved ${currentName}`);
+      };
+      container.querySelector("#sn-new").onclick = () => {
+        promptNewFile("/root/Documents", () => { loadList(); });
+      };
+      loadList(); openNote();
+    }
+
+    /* --- 6.5 SOLARA MUSIC (WEB AUDIO SYNTH) --- */
+    let synthCtx = null, synthTimer = null, synthPlaying = false, synthTrackIdx = 0;
+    const SYNTH_TRACKS = [
+      { title: "Solar Drift • Ambient", notes: [220, 277.18, 329.63, 440, 329.63, 277.18] },
+      { title: "Amber Horizon • Synth", notes: [261.63, 329.63, 392, 523.25, 392, 329.63] },
+      { title: "Midnight Orbit • Chill", notes: [196, 246.94, 293.66, 392, 293.66, 246.94] }
+    ];
+
+    function toggleNowPlayingAudio(e) {
+      if (e) e.stopPropagation();
+      if (synthPlaying) stopAmbientSynth();
+      else startAmbientSynth();
+    }
+
+    function startAmbientSynth() {
+      try {
+        if (!synthCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          synthCtx = new AudioCtx();
+        }
+        if (synthCtx.state === "suspended") synthCtx.resume();
+        synthPlaying = true;
+        let step = 0;
+        const playStep = () => {
+          if (!synthPlaying || !synthCtx) return;
+          const tr = SYNTH_TRACKS[synthTrackIdx % SYNTH_TRACKS.length];
+          const freq = tr.notes[step % tr.notes.length];
+          const osc = synthCtx.createOscillator();
+          const gain = synthCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, synthCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.045, synthCtx.currentTime + 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.0008, synthCtx.currentTime + 0.85);
+          osc.connect(gain);
+          gain.connect(synthCtx.destination);
+          osc.start();
+          osc.stop(synthCtx.currentTime + 0.9);
+          step++;
+        };
+        playStep();
+        clearInterval(synthTimer);
+        synthTimer = setInterval(playStep, 720);
+        const eq = document.getElementById("now-eq");
+        const lbl = document.getElementById("now-track-label");
+        if (eq) eq.classList.add("playing");
+        if (lbl) lbl.textContent = SYNTH_TRACKS[synthTrackIdx % SYNTH_TRACKS.length].title;
+      } catch (err) {
+        showToast("Audio blocked or unavailable");
+      }
+    }
+
+    function stopAmbientSynth() {
+      synthPlaying = false;
+      clearInterval(synthTimer);
+      const eq = document.getElementById("now-eq");
+      if (eq) eq.classList.remove("playing");
+    }
+
+    function mountMusicApp(container) {
+      const tr = SYNTH_TRACKS[synthTrackIdx % SYNTH_TRACKS.length];
+      container.innerHTML = `
+        <div style="padding:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;height:100%;text-align:center;">
+          <div class="solara-sun" style="width:68px;height:68px;"></div>
+          <div id="m-title" style="font-size:16px;font-weight:700;">${tr.title}</div>
+          <div style="font-size:12px;color:var(--text-muted);">Built-in Web Audio Synthesizer (Zero External Files)</div>
+          <div style="display:flex;gap:10px;margin-top:6px;">
+            <button class="btn" id="m-prev">⏮ Prev</button>
+            <button class="btn btn-primary" id="m-toggle">${synthPlaying ? "⏸ Pause" : "▶ Play"}</button>
+            <button class="btn" id="m-next">Next ⏭</button>
+          </div>
+        </div>
+      `;
+      const refresh = () => {
+        const cur = SYNTH_TRACKS[synthTrackIdx % SYNTH_TRACKS.length];
+        container.querySelector("#m-title").textContent = cur.title;
+        container.querySelector("#m-toggle").textContent = synthPlaying ? "⏸ Pause" : "▶ Play";
+        const lbl = document.getElementById("now-track-label");
+        if (lbl) lbl.textContent = cur.title;
+      };
+      container.querySelector("#m-toggle").onclick = () => {
+        if (synthPlaying) stopAmbientSynth(); else startAmbientSynth();
+        refresh();
+      };
+      container.querySelector("#m-prev").onclick = () => {
+        synthTrackIdx = (synthTrackIdx - 1 + SYNTH_TRACKS.length) % SYNTH_TRACKS.length;
+        if (synthPlaying) startAmbientSynth();
+        refresh();
+      };
+      container.querySelector("#m-next").onclick = () => {
+        synthTrackIdx = (synthTrackIdx + 1) % SYNTH_TRACKS.length;
+        if (synthPlaying) startAmbientSynth();
+        refresh();
+      };
+    }
+
+    /* --- 6.6 SOLARA PAINT --- */
+    function mountPaintApp(container, winObj) {
+      container.innerHTML = `
+        <div style="display:flex;flex-direction:column;height:100%;">
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--glass-border);background:rgba(0,0,0,0.2);flex-wrap:wrap;">
+            <input type="color" id="pt-color" value="#f59e0b" style="width:30px;height:28px;border:none;background:none;cursor:pointer;" />
+            <input type="range" id="pt-size" min="2" max="28" value="6" style="width:90px;accent-color:var(--accent);" />
+            <button class="btn" id="pt-clear">Clear</button>
+            <button class="btn btn-primary" id="pt-save">Save to /Media</button>
+          </div>
+          <div style="flex:1;position:relative;background:#0b0a12;overflow:hidden;">
+            <canvas id="pt-canvas" style="display:block;width:100%;height:100%;cursor:crosshair;"></canvas>
+          </div>
+        </div>
+      `;
+      const canvas = container.querySelector("#pt-canvas");
+      const ctx = canvas.getContext("2d");
+      const resize = () => {
+        if (!document.body.contains(canvas)) return;
+        const r = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.max(300, Math.floor(r.width));
+        canvas.height = Math.max(200, Math.floor(r.height));
+        ctx.fillStyle = "#0b0a12";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      };
+      const timer = setTimeout(resize, 20);
+
+      let drawing = false;
+      const pos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const p = e.touches ? e.touches[0] : e;
+        return { x: p.clientX - rect.left, y: p.clientY - rect.top };
+      };
+      canvas.onmousedown = (e) => { drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+      canvas.onmousemove = (e) => {
+        if (!drawing) return;
+        const p = pos(e);
+        ctx.strokeStyle = container.querySelector("#pt-color").value;
+        ctx.lineWidth = container.querySelector("#pt-size").value;
+        ctx.lineCap = "round";
+        ctx.lineTo(p.x, p.y); ctx.stroke();
+      };
+      const onUp = () => { drawing = false; };
+      window.addEventListener("mouseup", onUp);
+      if (winObj) winObj.cleanup = () => { clearTimeout(timer); window.removeEventListener("mouseup", onUp); };
+      container.querySelector("#pt-clear").onclick = resize;
+      container.querySelector("#pt-save").onclick = () => {
+        const fname = `artwork_${Date.now()}.png.txt`;
+        vfsCreateFile("/root/Media", fname, canvas.toDataURL("image/png"));
+        showToast(`Saved ${fname} to /root/Media!`);
+      };
+    }
+
+    /* --- 6.7 SOLARA CALC --- */
+    function mountCalcApp(container) {
+      container.innerHTML = `
+        <div style="padding:12px;display:flex;flex-direction:column;gap:10px;height:100%;">
+          <div id="calc-disp" style="background:rgba(0,0,0,0.28);border:1px solid var(--glass-border);border-radius:10px;padding:12px;text-align:right;font-family:var(--font-mono);font-size:24px;font-weight:700;overflow:hidden;">0</div>
+          <div style="flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;">
+            ${["C","DEL","/","*","7","8","9","-","4","5","6","+","1","2","3","=","0","0",".","="].filter((v,i,a)=>!(i===16&&a[17]==="0")&&!(i===15&&a[19]==="=")).map(k => `<button class="btn calc-k" data-k="${k}" style="justify-content:center;font-size:14px;font-weight:600;${k==="0"?"grid-column:span 2;":""}${k==="="?"background:var(--accent);color:#111;":""}">${k}</button>`).join("")}
+          </div>
+        </div>
+      `;
+      let expr = "";
+      const disp = container.querySelector("#calc-disp");
+      container.querySelectorAll(".calc-k").forEach(btn => {
+        btn.onclick = () => {
+          const k = btn.dataset.k;
+          if (k === "C") { expr = ""; disp.textContent = "0"; }
+          else if (k === "DEL") { expr = expr.slice(0, -1); disp.textContent = expr || "0"; }
+          else if (k === "=") {
+            try {
+              const safe = expr.replace(/[^0-9+\-*/().% ]/g, "");
+              const res = Function(`"use strict";return (${safe})`)();
+              expr = String(Number.isFinite(res) ? res : 0);
+              disp.textContent = expr;
+            } catch { disp.textContent = "Error"; expr = ""; }
+          } else { expr += k; disp.textContent = expr; }
+        };
+      });
+    }
+
+    /* --- 6.8 SYSTEM MONITOR --- */
+    function mountSysMonApp(container, winObj) {
+      const history = Array.from({ length: 24 }, () => 18 + Math.floor(Math.random() * 24));
+      container.innerHTML = `
+        <div style="padding:16px;display:flex;flex-direction:column;gap:12px;height:100%;">
+          <div style="font-weight:700;font-size:14px;color:var(--accent);">SolaraOS Live Telemetry</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div style="background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:10px;padding:12px;">
+              <div style="font-size:11px;color:var(--text-muted);">ACTIVE WINDOWS</div>
+              <div id="sm-wins" style="font-size:22px;font-weight:700;font-family:var(--font-mono);">0</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:10px;padding:12px;">
+              <div style="font-size:11px;color:var(--text-muted);">VFS TOTAL NODES</div>
+              <div id="sm-vfs" style="font-size:22px;font-weight:700;font-family:var(--font-mono);">0</div>
+            </div>
+          </div>
+          <div style="background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:10px;padding:12px;">
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">EVENT LOOP LOAD (%)</div>
+            <svg id="sm-spark" width="100%" height="52" viewBox="0 0 240 52" preserveAspectRatio="none">
+              <polyline id="sm-line" fill="none" stroke="#f59e0b" stroke-width="2.5" points="" />
+            </svg>
+          </div>
+        </div>
+      `;
+      const tick = () => {
+        if (!document.body.contains(container)) return;
+        const wEl = container.querySelector("#sm-wins");
+        const vEl = container.querySelector("#sm-vfs");
+        const lnEl = container.querySelector("#sm-line");
+        if (wEl) wEl.textContent = String(windows.length);
+        if (vEl) vEl.textContent = String(countVFSNodes(vfs));
+        history.shift();
+        history.push(12 + Math.floor(Math.random() * 34));
+        if (lnEl) {
+          lnEl.setAttribute("points", history.map((val, i) => `${(i / (history.length - 1)) * 240},${50 - (val / 60) * 44}`).join(" "));
+        }
+      };
+      tick();
+      const iv = setInterval(tick, 1200);
+      if (winObj) winObj.cleanup = () => clearInterval(iv);
+    }
+
+    /* --- 6.9 APP LOADER STUDIO --- */
+    function mountAppLoaderStudio(container) {
+      function render() {
+        const dynApps = getDynamicVFSApps();
+        container.innerHTML = `
+          <div style="padding:16px;display:flex;flex-direction:column;gap:14px;height:100%;overflow-y:auto;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div>
+                <div style="font-weight:700;font-size:14.5px;color:var(--accent);">Solara App Loader (.app VFS Packages)</div>
+                <div style="font-size:12px;color:var(--text-secondary);">Custom apps stored in /root/Apps execute directly in the local DOM with zero iframes.</div>
+              </div>
+              <button class="btn btn-primary" id="al-create">+ New .app Package</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;">
+              ${dynApps.map(m => `
+                <div style="background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    ${svgIcon(m.icon, 24)}
+                    <div style="font-weight:600;">${m.name}</div>
+                  </div>
+                  <div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);word-break:break-all;">${m.filePath}</div>
+                  <div style="display:flex;gap:6px;">
+                    <button class="btn btn-primary" onclick="launchApp('${m.id}', {forceNew:true})">Launch</button>
+                    <button class="btn" onclick="launchApp('studio', {filePath:'${m.filePath}', forceNew:true})">Edit Code</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+        container.querySelector("#al-create").onclick = () => {
+          const fname = `CustomApp_${Date.now().toString().slice(-4)}.app`;
+          const pkg = JSON.stringify({
+            name: fname.replace(".app", ""),
+            icon: "studio",
+            category: "custom",
+            width: 440,
+            height: 300,
+            html: `<div style="padding:20px;"><h3 style="color:var(--accent);">New Solara App</h3><p>Customize HTML and JS in Code Studio.</p></div>`,
+            script: `api.toast("Mounted ${fname}");`
+          }, null, 2);
+          const res = vfsCreateFile("/root/Apps", fname, pkg);
+          if (res.ok) { render(); launchApp("studio", { filePath: res.path, forceNew: true }); }
+        };
+      }
+      render();
+    }
+
+    /* --- 6.10 SYSTEM SETTINGS --- */
+    function mountSettingsApp(container) {
+      container.innerHTML = `
+        <div style="padding:18px;display:flex;flex-direction:column;gap:16px;height:100%;overflow-y:auto;">
+          <div style="background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:12px;padding:14px;">
+            <div style="font-weight:700;color:var(--accent);margin-bottom:10px;font-size:13.5px;">Solara Wallpapers</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px;">
+              <button class="btn" onclick="setWallpaper('wp-dawn')">Dawn</button>
+              <button class="btn" onclick="setWallpaper('wp-eclipse')">Eclipse</button>
+              <button class="btn" onclick="setWallpaper('wp-amber')">Amber</button>
+              <button class="btn" onclick="setWallpaper('wp-nebula')">Nebula</button>
+              <button class="btn" onclick="setWallpaper('wp-minimal')">Minimal</button>
+            </div>
+          </div>
+          <div style="background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:12px;padding:14px;">
+            <div style="font-weight:700;color:var(--accent);margin-bottom:10px;font-size:13.5px;">Date, Time & Theme</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn" onclick="toggleClockFormat()">12h / 24h Clock</button>
+              <button class="btn" onclick="forceSyncClock()">Sync Clock</button>
+              <button class="btn" onclick="toggleThemeMode()">Dark / Light Glass</button>
+              <button class="btn" onclick="setAccent('solar')">Solar Gold</button>
+              <button class="btn" onclick="setAccent('cyan')">Cyan Pulse</button>
+              <button class="btn" onclick="setAccent('emerald')">Emerald</button>
+              <button class="btn" onclick="setAccent('rose')">Rose</button>
+            </div>
+          </div>
+          <div style="background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:12px;padding:14px;">
+            <div style="font-weight:700;color:var(--accent);margin-bottom:10px;font-size:13.5px;">Virtual File System Backup</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="exportVFSBundle()">Export Full VFS (.json)</button>
+              <button class="btn" onclick="document.getElementById('import-json-input').click()">Restore VFS (.json)</button>
+              <button class="btn btn-danger" onclick="resetVFSDefaults()">Factory Reset VFS</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       7. 6 CLASSIC LOCAL HTML5 GAMES (NO IFRAMES, WINDOW-SCOPED INPUT)
+       ========================================================================== */
+
+    /* --- 7.1 2048 --- */
+    function mountGame2048(container, winObj) {
+      container.innerHTML = `
+        <div style="padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;height:100%;">
+          <div style="display:flex;justify-content:space-between;align-items:center;width:100%;max-width:320px;">
+            <div style="font-family:var(--font-mono);font-size:12px;">Score: <b id="g2-sc">0</b> • Best: <b id="g2-bs">0</b></div>
+            <button class="btn btn-primary" id="g2-new">New Game</button>
+          </div>
+          <div id="g2-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:312px;height:312px;background:#1e1b2e;padding:8px;border-radius:12px;"></div>
+          <div style="font-size:11px;color:var(--text-muted);">Use Arrow Keys or WASD when window is focused</div>
+        </div>
+      `;
+      const gridEl = container.querySelector("#g2-grid");
+      let board = Array(16).fill(0), score = 0;
+      let best = Number(localStorage.getItem("solara_2048_best") || 0);
+      const colors = { 0: "#2b2640", 2: "#fef3c7", 4: "#fde68a", 8: "#fbbf24", 16: "#f59e0b", 32: "#ea580c", 64: "#ef4444", 128: "#ec4899", 256: "#a855f7", 512: "#6366f1", 1024: "#38bdf8", 2048: "#10b981" };
+
+      function addTile() {
+        const empty = board.map((v, i) => v === 0 ? i : -1).filter(i => i >= 0);
+        if (!empty.length) return;
+        board[empty[Math.floor(Math.random() * empty.length)]] = Math.random() < 0.9 ? 2 : 4;
+      }
+
+      function slideRow(row) {
+        const nz = row.filter(v => v !== 0);
+        for (let i = 0; i < nz.length - 1; i++) {
+          if (nz[i] === nz[i + 1]) { nz[i] *= 2; score += nz[i]; nz[i + 1] = 0; i++; }
+        }
+        const merged = nz.filter(v => v !== 0);
+        while (merged.length < 4) merged.push(0);
+        return merged;
+      }
+
+      function move(dir) {
+        const prev = board.slice();
+        for (let i = 0; i < 4; i++) {
+          let line = dir === "L" || dir === "R"
+            ? [board[i * 4], board[i * 4 + 1], board[i * 4 + 2], board[i * 4 + 3]]
+            : [board[i], board[i + 4], board[i + 8], board[i + 12]];
+          if (dir === "R" || dir === "D") line.reverse();
+          line = slideRow(line);
+          if (dir === "R" || dir === "D") line.reverse();
+          for (let j = 0; j < 4; j++) {
+            if (dir === "L" || dir === "R") board[i * 4 + j] = line[j];
+            else board[i + j * 4] = line[j];
+          }
+        }
+        if (board.some((v, idx) => v !== prev[idx])) { addTile(); draw(); }
+      }
+
+      function draw() {
+        if (!document.body.contains(gridEl)) return;
+        if (score > best) { best = score; localStorage.setItem("solara_2048_best", best); }
+        const scEl = container.querySelector("#g2-sc");
+        const bsEl = container.querySelector("#g2-bs");
+        if (scEl) scEl.textContent = score;
+        if (bsEl) bsEl.textContent = best;
+        gridEl.innerHTML = board.map(v => `
+          <div style="background:${colors[v] || "#3c3a32"};color:${v <= 4 && v > 0 ? "#1e293b" : "#fff"};border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:${v >= 1024 ? "20px" : "26px"};">
+            ${v || ""}
+          </div>
+        `).join("");
+      }
+
+      const reset = () => { board = Array(16).fill(0); score = 0; addTile(); addTile(); draw(); };
+      const onKey = (e) => {
+        if (activeWinId !== winObj.id || !document.body.contains(gridEl)) return;
+        const k = e.key.toLowerCase();
+        if (k === "arrowleft" || k === "a") { e.preventDefault(); move("L"); }
+        if (k === "arrowright" || k === "d") { e.preventDefault(); move("R"); }
+        if (k === "arrowup" || k === "w") { e.preventDefault(); move("U"); }
+        if (k === "arrowdown" || k === "s") { e.preventDefault(); move("D"); }
+      };
+      window.addEventListener("keydown", onKey);
+      winObj.cleanup = () => window.removeEventListener("keydown", onKey);
+      container.querySelector("#g2-new").onclick = reset;
+      reset();
+    }
+
+    /* --- 7.2 TETRIS --- */
+    function mountGameTetris(container, winObj) {
+      container.innerHTML = `
+        <div style="padding:12px;display:flex;gap:14px;align-items:center;justify-content:center;height:100%;flex-wrap:wrap;">
+          <canvas id="tt-cv" width="200" height="400" style="background:#090910;border:1px solid var(--glass-border);border-radius:10px;"></canvas>
+          <div style="display:flex;flex-direction:column;gap:10px;min-width:110px;">
+            <div style="font-family:var(--font-mono);">Score: <b id="tt-sc">0</b></div>
+            <div style="font-family:var(--font-mono);">Lines: <b id="tt-ln">0</b></div>
+            <button class="btn btn-primary" id="tt-rst">Restart</button>
+            <div style="font-size:11px;color:var(--text-muted);">← → Move<br>↑ Rotate<br>↓ Soft Drop<br>Space Hard Drop</div>
+          </div>
+        </div>
+      `;
+      const cv = container.querySelector("#tt-cv");
+      const ctx = cv.getContext("2d");
+      const SZ = 20;
+      const SHAPES = [
+        [[1, 1, 1, 1]],
+        [[1, 1], [1, 1]],
+        [[0, 1, 0], [1, 1, 1]],
+        [[1, 0, 0], [1, 1, 1]],
+        [[0, 0, 1], [1, 1, 1]],
+        [[1, 1, 0], [0, 1, 1]],
+        [[0, 1, 1], [1, 1, 0]]
+      ];
+      const COLS = ["#38bdf8", "#fbbf24", "#a855f7", "#f97316", "#3b82f6", "#10b981", "#ef4444"];
+      let grid, cur, cCol, cx, cy, score, lines, over;
+
+      function spawn() {
+        const idx = Math.floor(Math.random() * SHAPES.length);
+        cur = SHAPES[idx].map(r => r.slice());
+        cCol = COLS[idx];
+        cx = 3; cy = 0;
+        if (collide(cur, cx, cy)) over = true;
+      }
+
+      function collide(m, px, py) {
+        for (let y = 0; y < m.length; y++) {
+          for (let x = 0; x < m[y].length; x++) {
+            if (!m[y][x]) continue;
+            const nx = px + x, ny = py + y;
+            if (nx < 0 || nx >= 10 || ny >= 20) return true;
+            if (ny >= 0 && grid[ny][nx]) return true;
+          }
+        }
+        return false;
+      }
+
+      function rotate() {
+        const rot = cur[0].map((_, i) => cur.map(r => r[i]).reverse());
+        if (!collide(rot, cx, cy)) cur = rot;
+      }
+
+      function merge() {
+        cur.forEach((r, y) => r.forEach((v, x) => {
+          if (v && cy + y >= 0) grid[cy + y][cx + x] = cCol;
+        }));
+        for (let y = 19; y >= 0; y--) {
+          if (grid[y].every(Boolean)) {
+            grid.splice(y, 1);
+            grid.unshift(Array(10).fill(null));
+            lines++; score += 100; y++;
+          }
+        }
+        spawn();
+      }
+
+      function draw() {
+        if (!document.body.contains(cv)) return;
+        ctx.clearRect(0, 0, 200, 400);
+        grid.forEach((r, y) => r.forEach((col, x) => {
+          if (col) { ctx.fillStyle = col; ctx.fillRect(x * SZ + 1, y * SZ + 1, SZ - 2, SZ - 2); }
+        }));
+        if (cur && !over) cur.forEach((r, y) => r.forEach((v, x) => {
+          if (v) { ctx.fillStyle = cCol; ctx.fillRect((cx + x) * SZ + 1, (cy + y) * SZ + 1, SZ - 2, SZ - 2); }
+        }));
+        const scEl = container.querySelector("#tt-sc");
+        const lnEl = container.querySelector("#tt-ln");
+        if (scEl) scEl.textContent = score;
+        if (lnEl) lnEl.textContent = lines;
+        if (over) {
+          ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(0, 170, 200, 60);
+          ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("GAME OVER", 100, 206);
+        }
+      }
+
+      function reset() {
+        grid = Array.from({ length: 20 }, () => Array(10).fill(null));
+        score = 0; lines = 0; over = false; spawn(); draw();
+      }
+
+      const iv = setInterval(() => {
+        if (!document.body.contains(cv)) { clearInterval(iv); return; }
+        if (over) return;
+        if (!collide(cur, cx, cy + 1)) cy++;
+        else merge();
+        draw();
+      }, 480);
+
+      const onKey = (e) => {
+        if (activeWinId !== winObj.id || over || !document.body.contains(cv)) return;
+        if (e.key === "ArrowLeft" && !collide(cur, cx - 1, cy)) { e.preventDefault(); cx--; }
+        else if (e.key === "ArrowRight" && !collide(cur, cx + 1, cy)) { e.preventDefault(); cx++; }
+        else if (e.key === "ArrowDown" && !collide(cur, cx, cy + 1)) { e.preventDefault(); cy++; }
+        else if (e.key === "ArrowUp") { e.preventDefault(); rotate(); }
+        else if (e.key === " ") { e.preventDefault(); while (!collide(cur, cx, cy + 1)) cy++; merge(); }
+        draw();
+      };
+
+      window.addEventListener("keydown", onKey);
+      winObj.cleanup = () => { clearInterval(iv); window.removeEventListener("keydown", onKey); };
+      container.querySelector("#tt-rst").onclick = reset;
+      reset();
+    }
+
+    /* --- 7.3 SNAKE --- */
+    function mountGameSnake(container, winObj) {
+      container.innerHTML = `
+        <div style="padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;">
+          <div style="display:flex;justify-content:space-between;align-items:center;width:360px;max-width:100%;">
+            <span id="snk-sc" style="font-family:var(--font-mono);font-weight:700;">Score: 0</span>
+            <button class="btn btn-primary" id="snk-rst">Restart</button>
+          </div>
+          <canvas id="snk-cv" width="360" height="360" style="background:#090d14;border:1px solid var(--glass-border);border-radius:10px;max-width:100%;"></canvas>
+        </div>
+      `;
+      const cv = container.querySelector("#snk-cv");
+      const ctx = cv.getContext("2d");
+      const G = 18;
+      let snake, dir, nextDir, food, score, dead;
+
+      function placeFood() {
+        food = { x: Math.floor(Math.random() * 20), y: Math.floor(Math.random() * 20) };
+      }
+
+      function reset() {
+        snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }];
+        dir = { x: 1, y: 0 }; nextDir = { x: 1, y: 0 };
+        score = 0; dead = false; placeFood();
+      }
+
+      const iv = setInterval(() => {
+        if (!document.body.contains(cv)) { clearInterval(iv); return; }
+        if (dead) return;
+        dir = nextDir;
+        const head = { x: (snake[0].x + dir.x + 20) % 20, y: (snake[0].y + dir.y + 20) % 20 };
+        if (snake.some(s => s.x === head.x && s.y === head.y)) { dead = true; return; }
+        snake.unshift(head);
+        if (head.x === food.x && head.y === food.y) { score += 10; placeFood(); }
+        else snake.pop();
+
+        ctx.clearRect(0, 0, 360, 360);
+        ctx.fillStyle = "#f43f5e"; ctx.beginPath(); ctx.arc(food.x * G + 9, food.y * G + 9, 7, 0, Math.PI * 2); ctx.fill();
+        snake.forEach((s, i) => {
+          ctx.fillStyle = i === 0 ? "#34d399" : "#10b981";
+          ctx.fillRect(s.x * G + 1, s.y * G + 1, G - 2, G - 2);
+        });
+        const scEl = container.querySelector("#snk-sc");
+        if (scEl) scEl.textContent = `Score: ${score}`;
+      }, 115);
+
+      const onKey = (e) => {
+        if (activeWinId !== winObj.id || !document.body.contains(cv)) return;
+        const k = e.key.toLowerCase();
+        if ((k === "arrowup" || k === "w") && dir.y === 0) nextDir = { x: 0, y: -1 };
+        if ((k === "arrowdown" || k === "s") && dir.y === 0) nextDir = { x: 0, y: 1 };
+        if ((k === "arrowleft" || k === "a") && dir.x === 0) nextDir = { x: -1, y: 0 };
+        if ((k === "arrowright" || k === "d") && dir.x === 0) nextDir = { x: 1, y: 0 };
+      };
+
+      window.addEventListener("keydown", onKey);
+      winObj.cleanup = () => { clearInterval(iv); window.removeEventListener("keydown", onKey); };
+      container.querySelector("#snk-rst").onclick = reset;
+      reset();
+    }
+
+    /* --- 7.4 MINESWEEPER --- */
+    function mountGameMinesweeper(container) {
+      const ROWS = 9, COLS = 9, MINES = 10;
+      container.innerHTML = `
+        <div style="padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;height:100%;">
+          <div style="display:flex;justify-content:space-between;align-items:center;width:288px;">
+            <span id="ms-st" style="font-family:var(--font-mono);font-size:12px;">Mines: ${MINES}</span>
+            <button class="btn btn-primary" id="ms-rst">New Board</button>
+          </div>
+          <div id="ms-board" style="display:grid;grid-template-columns:repeat(${COLS},32px);gap:3px;"></div>
+        </div>
+      `;
+      const boardEl = container.querySelector("#ms-board");
+      const stEl = container.querySelector("#ms-st");
+      let grid, over;
+
+      function init() {
+        over = false;
+        stEl.textContent = `Mines: ${MINES}`;
+        grid = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => ({ mine: false, open: false, adj: 0 })));
+        let placed = 0;
+        while (placed < MINES) {
+          const r = Math.floor(Math.random() * ROWS), c = Math.floor(Math.random() * COLS);
+          if (!grid[r][c].mine) { grid[r][c].mine = true; placed++; }
+        }
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+          if (grid[r][c].mine) continue;
+          let n = 0;
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && grid[nr][nc].mine) n++;
+          }
+          grid[r][c].adj = n;
+        }
+        render();
+      }
+
+      function reveal(r, c) {
+        if (over || r < 0 || r >= ROWS || c < 0 || c >= COLS || grid[r][c].open) return;
+        grid[r][c].open = true;
+        if (grid[r][c].mine) { over = true; stEl.textContent = "Boom! Game Over"; return; }
+        if (grid[r][c].adj === 0) {
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) reveal(r + dr, c + dc);
+        }
+      }
+
+      function render() {
+        boardEl.innerHTML = "";
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+          const cell = grid[r][c];
+          const b = document.createElement("button");
+          b.style.cssText = `width:32px;height:32px;border-radius:6px;border:1px solid var(--glass-border);font-weight:700;font-family:var(--font-mono);cursor:pointer;background:${cell.open ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.18)"};color:${cell.mine ? "#ef4444" : "#fbbf24"};`;
+          b.textContent = cell.open ? (cell.mine ? "💣" : (cell.adj || "")) : "";
+          b.onclick = () => { reveal(r, c); render(); };
+          boardEl.appendChild(b);
+        }
+      }
+
+      container.querySelector("#ms-rst").onclick = init;
+      init();
+    }
+
+    /* --- 7.5 BREAKOUT --- */
+    function mountGameBreakout(container, winObj) {
+      container.innerHTML = `
+        <div style="padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;">
+          <div style="display:flex;justify-content:space-between;align-items:center;width:460px;max-width:100%;">
+            <span id="brk-sc" style="font-family:var(--font-mono);font-weight:700;">Score: 0</span>
+            <button class="btn btn-primary" id="brk-rst">Restart</button>
+          </div>
+          <canvas id="brk-cv" width="460" height="340" style="background:#090c14;border:1px solid var(--glass-border);border-radius:10px;max-width:100%;cursor:none;"></canvas>
+        </div>
+      `;
+      const cv = container.querySelector("#brk-cv");
+      const ctx = cv.getContext("2d");
+      let px = 190, bx = 230, by = 280, dx = 3.2, dy = -3.2, score = 0, bricks = [], raf;
+
+      function reset() {
+        px = 190; bx = 230; by = 280; dx = 3.2; dy = -3.2; score = 0;
+        bricks = [];
+        const cols = ["#ef4444", "#f59e0b", "#10b981", "#38bdf8"];
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) {
+          bricks.push({ x: 14 + c * 55, y: 24 + r * 22, col: cols[r], alive: true });
+        }
+      }
+
+      cv.onmousemove = (e) => {
+        const rect = cv.getBoundingClientRect();
+        px = Math.max(0, Math.min(380, e.clientX - rect.left - 40));
+      };
+
+      function loop() {
+        if (!document.body.contains(cv)) { cancelAnimationFrame(raf); return; }
+        ctx.clearRect(0, 0, 460, 340);
+        bricks.forEach(b => {
+          if (!b.alive) return;
+          ctx.fillStyle = b.col; ctx.fillRect(b.x, b.y, 48, 15);
+          if (bx > b.x && bx < b.x + 48 && by > b.y && by < b.y + 15) { dy = -dy; b.alive = false; score += 10; }
+        });
+        ctx.fillStyle = "#f8fafc"; ctx.fillRect(px, 318, 80, 10);
+        ctx.fillStyle = "#f59e0b"; ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill();
+        bx += dx; by += dy;
+        if (bx < 6 || bx > 454) dx = -dx;
+        if (by < 6) dy = -dy;
+        if (by > 312 && bx > px && bx < px + 80) dy = -Math.abs(dy);
+        if (by > 340) reset();
+        const scEl = container.querySelector("#brk-sc");
+        if (scEl) scEl.textContent = `Score: ${score}`;
+        raf = requestAnimationFrame(loop);
+      }
+
+      winObj.cleanup = () => cancelAnimationFrame(raf);
+      container.querySelector("#brk-rst").onclick = reset;
+      reset(); loop();
+    }
+
+    /* --- 7.6 PONG --- */
+    function mountGamePong(container, winObj) {
+      container.innerHTML = `
+        <div style="padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;">
+          <div style="display:flex;justify-content:space-between;align-items:center;width:480px;max-width:100%;">
+            <span id="pg-sc" style="font-family:var(--font-mono);font-weight:700;">You 0 : 0 CPU</span>
+            <button class="btn btn-primary" id="pg-rst">Reset</button>
+          </div>
+          <canvas id="pg-cv" width="480" height="310" style="background:#090b12;border:1px solid var(--glass-border);border-radius:10px;max-width:100%;"></canvas>
+        </div>
+      `;
+      const cv = container.querySelector("#pg-cv");
+      const ctx = cv.getContext("2d");
+      let p1 = 120, p2 = 120, bx = 240, by = 155, vx = 4, vy = 3, s1 = 0, s2 = 0, raf;
+
+      cv.onmousemove = (e) => {
+        const rect = cv.getBoundingClientRect();
+        p1 = Math.max(0, Math.min(240, e.clientY - rect.top - 35));
+      };
+
+      function resetBall(dir) { bx = 240; by = 155; vx = 4 * dir; vy = (Math.random() * 4 - 2) || 2.5; }
+
+      function loop() {
+        if (!document.body.contains(cv)) { cancelAnimationFrame(raf); return; }
+        ctx.clearRect(0, 0, 480, 310);
+        ctx.setLineDash([6, 6]); ctx.strokeStyle = "rgba(255,255,255,0.18)";
+        ctx.beginPath(); ctx.moveTo(240, 0); ctx.lineTo(240, 310); ctx.stroke(); ctx.setLineDash([]);
+        p2 += (by - (p2 + 35)) * 0.085;
+        bx += vx; by += vy;
+        if (by < 6 || by > 304) vy = -vy;
+        if (bx < 22 && by > p1 && by < p1 + 70) vx = Math.abs(vx) * 1.04;
+        if (bx > 458 && by > p2 && by < p2 + 70) vx = -Math.abs(vx) * 1.04;
+        if (bx < 0) { s2++; resetBall(1); }
+        if (bx > 480) { s1++; resetBall(-1); }
+        ctx.fillStyle = "#f8fafc"; ctx.fillRect(10, p1, 10, 70); ctx.fillRect(460, p2, 10, 70);
+        ctx.fillStyle = "#f59e0b"; ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill();
+        const scEl = container.querySelector("#pg-sc");
+        if (scEl) scEl.textContent = `You ${s1} : ${s2} CPU`;
+        raf = requestAnimationFrame(loop);
+      }
+
+      winObj.cleanup = () => cancelAnimationFrame(raf);
+      container.querySelector("#pg-rst").onclick = () => { s1 = s2 = 0; resetBall(1); };
+      loop();
+    }
+
+    /* ==========================================================================
+       8. DESKTOP ICONS, DOCK, LAUNCHPAD & MENUS
+       ========================================================================== */
+    let lpCat = "all";
+
+    function syncDesktopFromVFS() {
+      const grid = document.getElementById("desktop-icons");
+      if (!grid) return;
+      grid.innerHTML = "";
+
+      CATALOG_APPS.filter(a => a.desktop).forEach(app => {
+        const el = document.createElement("div");
+        el.className = "desktop-icon";
+        el.innerHTML = `${svgIcon(app.icon, 36)}<span class="desktop-icon-label">${app.name}</span>`;
+        el.onclick = (e) => { e.stopPropagation(); selectDesktopIcon(el); };
+        el.ondblclick = () => launchApp(app.id);
+        grid.appendChild(el);
+      });
+
+      const deskNode = getNode("/root/Desktop");
+      if (deskNode && deskNode.children) {
+        Object.keys(deskNode.children).sort().forEach(name => {
+          const item = deskNode.children[name];
+          const fullPath = `/root/Desktop/${name}`;
+          let iconType = "file";
+          if (item.type === "folder") iconType = "folder";
+          else if (name.endsWith(".app")) iconType = "studio";
+          else if (name.endsWith(".game")) iconType = "game2048";
+
+          const el = document.createElement("div");
+          el.className = "desktop-icon";
+          el.innerHTML = `${svgIcon(iconType, 36)}<span class="desktop-icon-label">${name}</span>`;
+          el.onclick = (e) => { e.stopPropagation(); selectDesktopIcon(el); };
+          el.ondblclick = () => openVFSFile(fullPath);
+          el.oncontextmenu = (e) => {
+            e.preventDefault(); e.stopPropagation(); selectDesktopIcon(el);
+            openContextMenu(e.clientX, e.clientY, [
+              { label: "Open / Run", action: () => openVFSFile(fullPath) },
+              { label: "Edit in Code Studio", action: () => launchApp("studio", { filePath: fullPath, forceNew: true }) },
+              { label: "Rename...", action: () => promptRenameNode(fullPath) },
+              { label: "Move To...", action: () => promptMoveNode(fullPath) },
+              { sep: true },
+              { label: "Delete", danger: true, action: () => confirmDeleteNode(fullPath) }
+            ]);
+          };
+          grid.appendChild(el);
+        });
+      }
+    }
+
+    function selectDesktopIcon(el) {
+      document.querySelectorAll(".desktop-icon").forEach(i => i.classList.remove("selected"));
+      el.classList.add("selected");
+    }
+
+    function renderDock() {
+      const dock = document.getElementById("dock");
+      if (!dock) return;
+      dock.innerHTML = "";
+
+      CATALOG_APPS.filter(a => a.pinned).forEach(app => {
+        const isOpen = windows.some(w => w.appId === app.id);
+        const item = document.createElement("div");
+        item.className = "dock-item";
+        item.title = app.name;
+        item.innerHTML = `${svgIcon(app.icon, 30)}${isOpen ? `<span class="dock-dot"></span>` : ""}`;
+        item.onclick = () => launchApp(app.id);
+        dock.appendChild(item);
+      });
+
+      const runningExtra = windows.filter(w => !CATALOG_APPS.some(a => a.pinned && a.id === w.appId));
+      if (runningExtra.length) {
+        const sep = document.createElement("div");
+        sep.className = "dock-sep";
+        dock.appendChild(sep);
+
+        runningExtra.forEach(w => {
+          const def = getAllApps().find(a => a.id === w.appId) || { icon: "studio" };
+          const item = document.createElement("div");
+          item.className = "dock-item";
+          item.title = w.title;
+          item.innerHTML = `${svgIcon(def.icon, 28)}<span class="dock-dot"></span>`;
+          item.onclick = () => {
+            if (w.minimized) restoreWindow(w.id);
+            else focusWindow(w.id);
+          };
+          dock.appendChild(item);
+        });
+      }
+    }
+
+    function toggleLaunchpad(force) {
+      const lp = document.getElementById("launchpad");
+      if (!lp) return;
+      const next = typeof force === "boolean" ? force : !lp.classList.contains("open");
+      lp.classList.toggle("open", next);
+      if (next) {
+        renderLaunchpad();
+        const s = document.getElementById("lp-search-input");
+        if (s) setTimeout(() => s.focus(), 30);
+      }
+    }
+
+    function setLaunchpadCat(cat, btnEl) {
+      lpCat = cat;
+      document.querySelectorAll("#lp-cats .btn").forEach(b => b.classList.remove("btn-primary"));
+      if (btnEl) btnEl.classList.add("btn-primary");
+      renderLaunchpad();
+    }
+
+    function renderLaunchpad() {
+      const grid = document.getElementById("lp-grid");
+      const q = (document.getElementById("lp-search-input")?.value || "").trim().toLowerCase();
+      if (!grid) return;
+
+      const list = getAllApps().filter(a => {
+        if (a.id === "launchpad_btn") return false;
+        if (lpCat !== "all" && a.category !== lpCat) return false;
+        if (q && !a.name.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      grid.innerHTML = list.map(a => `
+        <div class="lp-card" onclick="launchApp('${a.id}', {forceNew:true})">
+          ${svgIcon(a.icon, 42)}
+          <span style="font-size:12px;font-weight:500;">${a.name}</span>
+        </div>
+      `).join("");
+    }
+
+    function toggleDropdown(id, e) {
+      if (e) e.stopPropagation();
+      const target = document.getElementById(id);
+      const wasOpen = target && target.classList.contains("open");
+      closeAllMenus();
+      if (target && !wasOpen) target.classList.add("open");
+    }
+
+    function closeAllMenus() {
+      document.querySelectorAll(".dropdown-panel").forEach(d => d.classList.remove("open"));
+      const cm = document.getElementById("context-menu");
+      if (cm) cm.classList.remove("open");
+    }
+
+    function openContextMenu(x, y, items) {
+      closeAllMenus();
+      const cm = document.getElementById("context-menu");
+      if (!cm) return;
+      cm.innerHTML = "";
+      items.forEach(it => {
+        if (it.sep) {
+          const s = document.createElement("div");
+          s.className = "dd-sep";
+          cm.appendChild(s);
+          return;
+        }
+        const row = document.createElement("div");
+        row.className = "dd-item";
+        if (it.danger) row.style.color = "#fca5a5";
+        row.textContent = it.label;
+        row.onclick = () => { closeAllMenus(); it.action(); };
+        cm.appendChild(row);
+      });
+      cm.style.left = Math.min(x, Math.max(8, window.innerWidth - 205)) + "px";
+      cm.style.top = Math.min(y, Math.max(38, window.innerHeight - 220)) + "px";
+      cm.classList.add("open");
+    }
+
+    function openDesktopContext(e) {
+      if (e.target.id !== "desktop" && e.target.id !== "desktop-icons") return;
+      e.preventDefault();
+      openContextMenu(e.clientX, e.clientY, [
+        { label: "New Folder", action: () => promptNewFolder("/root/Desktop") },
+        { label: "New Text File", action: () => promptNewFile("/root/Desktop") },
+        { label: "Install Custom App / Game...", action: () => openInstallWebAppModal() },
+        { sep: true },
+        { label: "Open Launchpad", action: () => toggleLaunchpad(true) },
+        { label: "Change Wallpaper...", action: () => launchApp("settings") },
+        { label: "Refresh Desktop", action: () => { syncDesktopFromVFS(); showToast("Desktop refreshed"); } },
+        { label: "About SolaraOS", action: () => showAboutSolara() }
+      ]);
+    }
+
+    /* ==========================================================================
+       9. MODALS, PROMPTS, THEME CONTROLS & TOASTS
+       ========================================================================== */
+    function openModal(html) {
+      const mb = document.getElementById("modal-box");
+      const bd = document.getElementById("modal-backdrop");
+      if (!mb || !bd) return;
+      mb.innerHTML = html;
+      bd.classList.add("open");
+    }
+
+    function closeModal() {
+      const bd = document.getElementById("modal-backdrop");
+      if (bd) bd.classList.remove("open");
+    }
+
+    function showToast(msg) {
+      const tc = document.getElementById("toast-container");
+      if (!tc) return;
+      const t = document.createElement("div");
+      t.className = "toast";
+      t.textContent = msg;
+      tc.appendChild(t);
+      setTimeout(() => { if (t.parentNode) t.parentNode.removeChild(t); }, 2600);
+    }
+
+    function promptNewFolder(parentPath, cb) {
+      openModal(`
+        <div style="font-weight:700;font-size:14px;">New Folder in ${parentPath}</div>
+        <input class="input-ctl" id="m-inp" placeholder="Folder name..." />
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button class="btn" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-primary" id="m-ok">Create</button>
+        </div>
+      `);
+      const inp = document.getElementById("m-inp");
+      inp.focus();
+      document.getElementById("m-ok").onclick = () => {
+        const r = vfsMkdir(parentPath, inp.value);
+        closeModal();
+        showToast(r.ok ? `Created folder ${inp.value}` : r.msg);
+        if (r.ok && cb) cb();
+      };
+    }
+
+    function promptNewFile(parentPath, cb) {
+      openModal(`
+        <div style="font-weight:700;font-size:14px;">New File in ${parentPath}</div>
+        <input class="input-ctl" id="m-inp" placeholder="e.g. readme.md or script.js" />
+        <textarea class="input-ctl" id="m-txt" rows="4" placeholder="Initial content..."></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button class="btn" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-primary" id="m-ok">Create</button>
+        </div>
+      `);
+      document.getElementById("m-inp").focus();
+      document.getElementById("m-ok").onclick = () => {
+        const name = document.getElementById("m-inp").value.trim() || `untitled_${Date.now().toString().slice(-4)}.txt`;
+        const r = vfsCreateFile(parentPath, name, document.getElementById("m-txt").value);
+        closeModal();
+        showToast(r.ok ? `Created ${name}` : r.msg);
+        if (r.ok && cb) cb();
+      };
+    }
+
+    function promptRenameNode(targetPath, cb) {
+      const { name } = splitParentAndName(targetPath);
+      openModal(`
+        <div style="font-weight:700;font-size:14px;">Rename "${name}"</div>
+        <input class="input-ctl" id="m-inp" value="${name}" />
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button class="btn" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-primary" id="m-ok">Rename</button>
+        </div>
+      `);
+      document.getElementById("m-ok").onclick = () => {
+        const r = vfsRename(targetPath, document.getElementById("m-inp").value);
+        closeModal();
+        showToast(r.ok ? "Renamed item" : r.msg);
+        if (r.ok && cb) cb();
+      };
+    }
+
+    function promptMoveNode(targetPath, cb) {
+      const { name } = splitParentAndName(targetPath);
+      openModal(`
+        <div style="font-weight:700;font-size:14px;">Move "${name}"</div>
+        <select class="select-ctl" id="m-sel">
+          <option value="/root/Desktop">/root/Desktop</option>
+          <option value="/root/Documents">/root/Documents</option>
+          <option value="/root/Apps">/root/Apps</option>
+          <option value="/root/Games">/root/Games</option>
+          <option value="/root/System">/root/System</option>
+          <option value="/root/Media">/root/Media</option>
+        </select>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button class="btn" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-primary" id="m-ok">Move</button>
+        </div>
+      `);
+      document.getElementById("m-ok").onclick = () => {
+        const destDir = document.getElementById("m-sel").value;
+        const node = getNode(targetPath);
+        if (node && node.type === "file") {
+          vfsCreateFile(destDir, node.name, node.content);
+          vfsDelete(targetPath);
+          showToast(`Moved ${node.name} to ${destDir}`);
+        }
+        closeModal();
+        if (cb) cb();
+      };
+    }
+
+    function confirmDeleteNode(targetPath, cb) {
+      const { name } = splitParentAndName(targetPath);
+      openModal(`
+        <div style="font-weight:700;font-size:14px;color:#fca5a5;">Delete "${name}"?</div>
+        <div style="font-size:12px;color:var(--text-secondary);">This removes the item from the SolaraOS Virtual File System.</div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button class="btn" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-danger" id="m-ok">Delete</button>
+        </div>
+      `);
+      document.getElementById("m-ok").onclick = () => {
+        const r = vfsDelete(targetPath);
+        closeModal();
+        showToast(r.ok ? `Deleted ${name}` : r.msg);
+        if (r.ok && cb) cb();
+      };
+    }
+
+    function openInstallWebAppModal() {
+      openModal(`
+        <div style="font-weight:700;font-size:14px;">Install Custom .app Module to /root/Apps</div>
+        <input class="input-ctl" id="app-n" placeholder="App Name (e.g. Solar Banner)" />
+        <textarea class="input-ctl" id="app-h" rows="3" placeholder="<div><h3>Custom App</h3></div>"></textarea>
+        <textarea class="input-ctl" id="app-s" rows="3" placeholder="container.style.padding='16px';"></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button class="btn" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-primary" id="app-save">Install & Launch</button>
+        </div>
+      `);
+      document.getElementById("app-save").onclick = () => {
+        const rawName = (document.getElementById("app-n").value || "CustomApp").trim();
+        const fileName = rawName.replace(/[^a-zA-Z0-9_-]/g, "_") + ".app";
+        const pkg = JSON.stringify({
+          name: rawName,
+          icon: "studio",
+          category: "custom",
+          width: 460,
+          height: 320,
+          html: document.getElementById("app-h").value || `<div style="padding:20px;"><h3>${rawName}</h3></div>`,
+          script: document.getElementById("app-s").value || ""
+        }, null, 2);
+        const res = vfsCreateFile("/root/Apps", fileName, pkg);
+        closeModal();
+        if (res.ok) launchApp("dyn:" + res.path, { forceNew: true });
+      };
+    }
+
+    function showAboutSolara() {
+      openModal(`
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div class="solara-sun" style="width:40px;height:40px;"></div>
+          <div>
+            <div style="font-weight:700;font-size:15px;">SolaraOS 2.0</div>
+            <div style="font-size:12px;color:var(--text-muted);">Single-File Web Desktop • Local DOM Execution</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--text-secondary);">Includes a persistent hierarchical VFS, 10 native apps, 6 local HTML5 games, and dynamic .app modules.</div>
+        <div style="display:flex;justify-content:flex-end;"><button class="btn btn-primary" onclick="closeModal()">Close</button></div>
+      `);
+    }
+
+    function setWallpaper(wpClass) {
+      const d = document.getElementById("desktop");
+      if (!d) return;
+      d.className = wpClass;
+      localStorage.setItem("solara_wp", wpClass);
+      showToast(`Wallpaper: ${wpClass.replace("wp-", "")}`);
+    }
+
+    function toggleThemeMode() {
+      document.body.classList.toggle("light-theme");
+      localStorage.setItem("solara_light", document.body.classList.contains("light-theme") ? "1" : "0");
+    }
+
+    function setAccent(acc) {
+      document.body.classList.remove("accent-solar", "accent-cyan", "accent-emerald", "accent-rose");
+      document.body.classList.add("accent-" + acc);
+      localStorage.setItem("solara_accent", acc);
+    }
+
+    function lockDesktop() {
+      closeAllMenus();
+      document.getElementById("lock-screen").classList.add("open");
+    }
+
+    function unlockDesktop() {
+      document.getElementById("lock-screen").classList.remove("open");
+    }
+
+    /* ==========================================================================
+       10. LIVE SYSTEM CLOCK SYNC & INSTANT BOOT INITIALIZATION
+       ========================================================================== */
+    let clockUse24h = false;
+    let clockIntervalId = null;
+
+    function updateClocks() {
+      const now = new Date();
+      const shortT = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: !clockUse24h });
+      const fullT = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: !clockUse24h });
+      const shortDate = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+      const fullDate = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+
+      const tbClock = document.getElementById("tb-clock");
+      if (tbClock) tbClock.textContent = `${shortDate}  ${shortT}`;
+
+      const lockClock = document.getElementById("lock-clock");
+      if (lockClock) lockClock.textContent = shortT;
+
+      const lockDate = document.getElementById("lock-date");
+      if (lockDate) lockDate.textContent = fullDate;
+
+      const dt = document.getElementById("w-dig-time");
+      if (dt) dt.textContent = fullT;
+
+      const dd = document.getElementById("w-dig-date");
+      if (dd) dd.textContent = fullDate;
+
+      const s = now.getSeconds(), m = now.getMinutes(), h = now.getHours() % 12;
+      const hh = document.getElementById("w-hand-h"), hm = document.getElementById("w-hand-m"), hs = document.getElementById("w-hand-s");
+      if (hh) hh.style.transform = `translateX(-50%) rotate(${h * 30 + m * 0.5}deg)`;
+      if (hm) hm.style.transform = `translateX(-50%) rotate(${m * 6}deg)`;
+      if (hs) hs.style.transform = `translateX(-50%) rotate(${s * 6}deg)`;
+    }
+
+    function toggleClockFormat() {
+      clockUse24h = !clockUse24h;
+      forceSyncClock();
+      showToast(`Clock format: ${clockUse24h ? "24-Hour" : "12-Hour"}`);
+    }
+
+    function forceSyncClock() {
+      if (clockIntervalId) {
+        clearInterval(clockIntervalId);
+        clockIntervalId = null;
+      }
+      updateClocks();
+      clockIntervalId = setInterval(updateClocks, 1000);
+      showToast("Synced to system clock");
+    }
+
+    function initScratchpadWidget() {
+      const box = document.getElementById("w-scratchpad");
+      const st = document.getElementById("w-note-state");
+      if (!box) return;
+      const n = getNode("/root/System/scratchpad.txt");
+      if (n) box.value = n.content;
+      let t = null;
+      box.oninput = () => {
+        if (st) st.textContent = "Saving...";
+        clearTimeout(t);
+        t = setTimeout(() => {
+          vfsCreateFile("/root/System", "scratchpad.txt", box.value);
+          if (st) st.textContent = "VFS Synced";
+        }, 350);
+      };
+    }
+
+    function restorePreferences() {
+      const wp = localStorage.getItem("solara_wp");
+      if (wp) {
+        const d = document.getElementById("desktop");
+        if (d) d.className = wp;
+      }
+      if (localStorage.getItem("solara_light") === "1") {
+        document.body.classList.add("light-theme");
+      }
+      const acc = localStorage.getItem("solara_accent");
+      if (acc) setAccent(acc);
+    }
+
+    window.addEventListener("click", () => {
+      closeAllMenus();
+      document.querySelectorAll(".desktop-icon").forEach(i => i.classList.remove("selected"));
+    });
+
+    function initSolaraOS() {
+      restorePreferences();
+      ensureVFSIntegrity();
+      updateVFSBadge();
+      syncDesktopFromVFS();
+      renderDock();
+      renderLaunchpad();
+      initScratchpadWidget();
+      forceSyncClock();
+    }
+
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initSolaraOS);
+    else initSolaraOS();
+  </script>
+</body>
+</html>
